@@ -1,0 +1,73 @@
+.shell {
+  min-height: 100vh;
+  display: flex;
+  background-color: var(--bg);
+}
+
+.mainWrap {
+  flex: 1;
+  min-width: 0;
+  margin-left: var(--sidebar-width);
+  display: flex;
+  flex-direction: column;
+  transition: margin-left var(--dur-standard) var(--ease-standard);
+}
+
+.mainWrapCollapsed {
+  margin-left: var(--sidebar-collapsed);
+}
+
+.content {
+  width: 100%;
+  max-width: var(--content-max-width);
+  margin: 0 auto;
+  padding: var(--space-6);
+}
+
+.offlineBanner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  margin-bottom: var(--space-5);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--sev-sedang-border);
+  background-color: var(--sev-sedang-bg);
+  color: var(--sev-sedang-text);
+  font-size: 13px;
+}
+
+/* Page Transition (400ms total: exit ~150ms, enter ~250ms) */
+.pageEnter {
+  animation: pageEnter 250ms var(--ease-enter) forwards;
+}
+
+.pageExit {
+  animation: pageExit 150ms var(--ease-exit) forwards;
+}
+
+.mobileBackdrop {
+  display: none;
+}
+
+@media (max-width: 900px) {
+  .mainWrap,
+  .mainWrapCollapsed {
+    margin-left: 0;
+  }
+
+  .content {
+    padding: var(--space-4);
+  }
+
+  .mobileBackdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    background-color: var(--backdrop);
+    z-index: 18;
+    animation: backdropFade 180ms var(--ease-standard) forwards;
+  }
+}

@@ -1,0 +1,48 @@
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: var(--radius-pill);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.3;
+  border: 1px solid transparent;
+  white-space: nowrap;
+}
+
+.ringan {
+  background-color: var(--sev-ringan-bg);
+  border-color: var(--sev-ringan-border);
+  color: var(--sev-ringan-text);
+}
+
+.sedang {
+  background-color: var(--sev-sedang-bg);
+  border-color: var(--sev-sedang-border);
+  color: var(--sev-sedang-text);
+}
+
+.berat {
+  background-color: var(--sev-berat-bg);
+  border-color: var(--sev-berat-border);
+  color: var(--sev-berat-text);
+}
+
+.kritis {
+  background-color: var(--sev-kritis-bg);
+  border-color: var(--sev-kritis-border);
+  color: var(--sev-kritis-text);
+}
+
+.neutral {
+  background-color: var(--surface-subtle);
+  border-color: var(--border);
+  color: var(--text-secondary);
+}
+
+.accent {
+  background-color: var(--accent-soft);
+  border-color: rgba(59, 130, 246, 0.35);
+  color: var(--accent-text);
+}

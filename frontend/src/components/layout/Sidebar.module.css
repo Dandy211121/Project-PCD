@@ -1,0 +1,223 @@
+.sidebar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  width: var(--sidebar-width);
+  background-color: var(--surface);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: var(--space-4) var(--space-3);
+  z-index: var(--z-sidebar);
+  transition:
+    width var(--dur-standard) var(--ease-standard),
+    background-color var(--dur-standard) var(--ease-standard),
+    border-color var(--dur-standard) var(--ease-standard);
+  animation: enterUp 220ms var(--ease-enter) backwards;
+}
+
+.collapsed {
+  width: var(--sidebar-collapsed);
+}
+
+.brandRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-1) var(--space-5);
+  border-bottom: 1px solid var(--border);
+  margin-bottom: var(--space-4);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.logoBox {
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  border-radius: var(--radius-sm);
+  background: linear-gradient(135deg, var(--accent), #1e40af);
+  color: #ffffff;
+  display: grid;
+  place-items: center;
+  box-shadow: var(--shadow-sm);
+}
+
+.brandText {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  transition: opacity var(--dur-quick) var(--ease-standard) 90ms;
+}
+
+.collapsed .brandText {
+  opacity: 0;
+  width: 0;
+  overflow: hidden;
+  transition: opacity var(--dur-quick) var(--ease-exit) 0ms;
+}
+
+.brandName {
+  font-size: 13.5px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--text-primary);
+  white-space: nowrap;
+}
+
+.brandSub {
+  font-size: 11px;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.collapseBtn {
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background-color: var(--surface-subtle);
+  color: var(--text-secondary);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition:
+    background-color var(--dur-quick) var(--ease-standard),
+    transform var(--dur-standard) var(--ease-standard);
+}
+
+.collapseBtn:hover {
+  background-color: var(--surface-hover);
+  color: var(--text-primary);
+}
+
+.collapsed .collapseBtn svg {
+  transform: rotate(180deg);
+}
+
+.nav {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.navItem {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  height: 40px;
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-sm);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 13.5px;
+  font-weight: 500;
+  cursor: pointer;
+  text-align: left;
+  width: 100%;
+  transition:
+    background-color 100ms var(--ease-standard),
+    color 100ms var(--ease-standard),
+    border-color 100ms var(--ease-standard);
+}
+
+.navItem:hover {
+  background-color: var(--surface-hover);
+  color: var(--text-primary);
+}
+
+.navItemActive {
+  background-color: var(--accent-soft);
+  border-color: rgba(59, 130, 246, 0.28);
+  color: var(--accent-text);
+}
+
+.navIcon {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+}
+
+.navLabel {
+  white-space: nowrap;
+  overflow: hidden;
+  transition: opacity var(--dur-quick) var(--ease-standard) 90ms;
+}
+
+.collapsed .navLabel {
+  opacity: 0;
+  width: 0;
+  transition: opacity var(--dur-quick) var(--ease-exit) 0ms;
+}
+
+.footer {
+  border-top: 1px solid var(--border);
+  padding-top: var(--space-3);
+}
+
+.statusCard {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  background-color: var(--surface-subtle);
+  border: 1px solid var(--border);
+}
+
+.liveDot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background-color: var(--sev-ringan);
+  flex-shrink: 0;
+  box-shadow: 0 0 0 3px var(--sev-ringan-bg);
+  animation: livePulse 2.6s var(--ease-sine) infinite;
+}
+
+.statusInfo {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  transition: opacity var(--dur-quick) var(--ease-standard) 90ms;
+}
+
+.collapsed .statusInfo {
+  opacity: 0;
+  width: 0;
+  overflow: hidden;
+  transition: opacity var(--dur-quick) var(--ease-exit) 0ms;
+}
+
+.statusTitle {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-primary);
+  white-space: nowrap;
+}
+
+.statusSub {
+  font-size: 11px;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+@media (max-width: 900px) {
+  .sidebar {
+    transform: translateX(-100%);
+    width: var(--sidebar-width);
+  }
+  .mobileOpen {
+    transform: translateX(0);
+  }
+}

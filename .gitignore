@@ -1,0 +1,27 @@
+# Dependencies & Environments
+node_modules/
+.venv/
+venv/
+__pycache__/
+*.pyc
+
+# Build Outputs
+Frontend/dist/
+dist/
+
+# Local Database, Uploads & Model Weights
+Backend/inspections.db
+Backend/uploads/
+Backend/weights/*.pth
+Backend/weights/*.pt
+
+# Skill & Browser Check Artifacts
+.taste-skill/
+.agents/
+skills-lock.json
+
+# OS & Editor
+.DS_Store
+Thumbs.db
+.env
+.env.local
