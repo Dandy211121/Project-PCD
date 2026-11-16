@@ -1,30 +1,33 @@
 import React from 'react';
 import { SEVERITY_META } from '../../data/mockData';
-import { IconSeverity } from './Icons';
 import styles from './Badge.module.css';
 
+/* Keparahan ditulis sebagai meter 4 batang: jumlah batang terisi = tingkat.
+   Warna hanya penguat; labelnya selalu ada sebagai teks. */
 export function SeverityBadge({ severity, className = '' }) {
   const meta = SEVERITY_META[severity] || SEVERITY_META.ringan;
   return (
     <span
-      className={`${styles.badge} ${styles[meta.key]} ${className}`}
+      className={`${styles.severity} ${className}`}
+      style={{ '--sev': meta.colorVar, '--sev-text': meta.textVar }}
       aria-label={`Tingkat keparahan: ${meta.label}`}
     >
-      <IconSeverity severity={meta.key} size={12} />
-      <span>{meta.label}</span>
+      <span className={styles.meter} aria-hidden="true">
+        {[1, 2, 3, 4].map((n) => (
+          <i key={n} className={n <= meta.priority ? styles.on : ''} />
+        ))}
+      </span>
+      <span className={styles.sevLabel}>{meta.label}</span>
     </span>
   );
 }
 
 export function StatusBadge({ status, className = '' }) {
   const tone =
-    status === 'Selesai'
-      ? 'ringan'
-      : status === 'Ditinjau'
-        ? 'accent'
-        : 'neutral';
+    status === 'Selesai' ? 'done' : status === 'Ditinjau' ? 'review' : 'new';
   return (
-    <span className={`${styles.badge} ${styles[tone]} ${className}`}>
+    <span className={`${styles.status} ${styles[tone]} ${className}`}>
+      <span className={styles.statusMark} aria-hidden="true" />
       {status}
     </span>
   );

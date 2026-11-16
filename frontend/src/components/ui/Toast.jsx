@@ -13,16 +13,14 @@ export function ToastContainer({ toasts }) {
           role="status"
         >
           {t.type === 'success' && (
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--sev-ringan)" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <circle cx="12" cy="12" r="9" opacity="0.3" />
-              <path d="M8 12.5 L11 15.5 L16.5 9.5" className={styles.checkPath} />
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#7fd39f" strokeWidth="2.4" strokeLinecap="square" strokeLinejoin="miter" aria-hidden="true">
+              <path d="M5 12.5 L10 17.5 L19 7.5" className={styles.checkPath} />
             </svg>
           )}
           {t.type === 'error' && (
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--sev-kritis)" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <circle cx="12" cy="12" r="9" />
-              <line x1="15" y1="9" x2="9" y2="15" />
-              <line x1="9" y1="9" x2="15" y2="15" />
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#ff8f8a" strokeWidth="2.4" strokeLinecap="square" strokeLinejoin="miter" aria-hidden="true">
+              <line x1="18" y1="6" x2="6" y2="18" />
+              <line x1="6" y1="6" x2="18" y2="18" />
             </svg>
           )}
           <span>{t.message}</span>

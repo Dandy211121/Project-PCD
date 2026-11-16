@@ -2,17 +2,6 @@ import React, { useEffect, useState } from 'react';
 import { Button } from './ui/Button';
 import { Modal } from './ui/Modal';
 
-const fieldStyle = {
-  height: '36px',
-  padding: '0 12px',
-  borderRadius: 'var(--radius-sm)',
-  border: '1px solid var(--border)',
-  backgroundColor: 'var(--surface-subtle)',
-  color: 'var(--text-primary)',
-  fontSize: '13px',
-  width: '100%',
-};
-
 export function EditInspectionModal({ inspection, open, onClose, onSave, saving = false }) {
   const [structure, setStructure] = useState('');
   const [category, setCategory] = useState('Beton');
@@ -44,25 +33,25 @@ export function EditInspectionModal({ inspection, open, onClose, onSave, saving 
     <Modal
       open={open}
       onClose={onClose}
-      title={inspection ? `Edit Inspeksi — ${inspection.id}` : 'Edit Inspeksi'}
+      title={inspection ? `Edit inspeksi ${inspection.id}` : 'Edit inspeksi'}
     >
-      <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
-        <label style={{ display: 'flex', flexDirection: 'column', gap: '5px', fontSize: '12.5px' }}>
-          <span style={{ color: 'var(--text-secondary)' }}>Lokasi / Nama Struktur</span>
+      <form onSubmit={handleSubmit} className="stack-sm">
+        <label className="field">
+          <span className="field-label">Lokasi atau nama struktur</span>
           <input
             type="text"
             required
-            style={fieldStyle}
+            className="input"
             value={structure}
             onChange={(e) => setStructure(e.target.value)}
           />
         </label>
 
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 'var(--space-3)' }}>
-          <label style={{ display: 'flex', flexDirection: 'column', gap: '5px', fontSize: '12.5px' }}>
-            <span style={{ color: 'var(--text-secondary)' }}>Kategori</span>
+        <div className="form-grid">
+          <label className="field">
+            <span className="field-label">Kategori</span>
             <select
-              style={fieldStyle}
+              className="input"
               value={category}
               onChange={(e) => setCategory(e.target.value)}
             >
@@ -73,10 +62,10 @@ export function EditInspectionModal({ inspection, open, onClose, onSave, saving 
             </select>
           </label>
 
-          <label style={{ display: 'flex', flexDirection: 'column', gap: '5px', fontSize: '12.5px' }}>
-            <span style={{ color: 'var(--text-secondary)' }}>Status</span>
+          <label className="field">
+            <span className="field-label">Status</span>
             <select
-              style={fieldStyle}
+              className="input"
               value={status}
               onChange={(e) => setStatus(e.target.value)}
             >
@@ -87,39 +76,34 @@ export function EditInspectionModal({ inspection, open, onClose, onSave, saving 
           </label>
         </div>
 
-        <label style={{ display: 'flex', flexDirection: 'column', gap: '5px', fontSize: '12.5px' }}>
-          <span style={{ color: 'var(--text-secondary)' }}>Nama Inspektur</span>
+        <label className="field">
+          <span className="field-label">Nama inspektur</span>
           <input
             type="text"
             required
-            style={fieldStyle}
+            className="input"
             value={inspector}
             onChange={(e) => setInspector(e.target.value)}
           />
         </label>
 
-        <label style={{ display: 'flex', flexDirection: 'column', gap: '5px', fontSize: '12.5px' }}>
-          <span style={{ color: 'var(--text-secondary)' }}>Catatan Teknis</span>
+        <label className="field">
+          <span className="field-label">Catatan teknis</span>
           <textarea
             rows={3}
-            style={{
-              ...fieldStyle,
-              height: 'auto',
-              padding: '10px 12px',
-              resize: 'vertical',
-            }}
+            className="input"
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
-            placeholder="Tambahkan catatan inspeksi..."
+            placeholder="Tambahkan catatan inspeksi"
           />
         </label>
 
-        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 'var(--space-2)', marginTop: 'var(--space-2)' }}>
-          <Button type="button" variant="ghost" onClick={onClose}>
+        <div className="form-actions">
+          <Button type="button" variant="secondary" onClick={onClose}>
             Batal
           </Button>
           <Button type="submit" variant="primary" disabled={saving}>
-            {saving ? 'Menyimpan...' : 'Simpan Perubahan'}
+            {saving ? 'Menyimpan' : 'Simpan perubahan'}
           </Button>
         </div>
       </form>

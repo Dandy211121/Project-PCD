@@ -8,10 +8,9 @@ export function EmptyState({
 }) {
   return (
     <div className={styles.empty}>
-      <svg width="72" height="56" viewBox="0 0 72 56" fill="none" aria-hidden="true">
-        <rect x="6" y="8" width="60" height="40" rx="6" stroke="var(--border-strong)" strokeWidth="1.5" strokeDasharray="4 3" />
-        <path d="M18 34 L28 24 L36 31 L46 21 L54 29" stroke="var(--text-muted)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-        <circle cx="24" cy="20" r="3" stroke="var(--text-muted)" strokeWidth="1.5" />
+      <svg width="56" height="40" viewBox="0 0 56 40" fill="none" aria-hidden="true">
+        <rect x="1" y="1" width="54" height="38" stroke="var(--border-strong)" strokeWidth="1.5" />
+        <path d="M10 30 20 19l6 6 8-12 12 14" stroke="var(--text-muted)" strokeWidth="1.5" strokeLinecap="square" />
       </svg>
       <p className={styles.title}>{title}</p>
       <p className={styles.desc}>{description}</p>

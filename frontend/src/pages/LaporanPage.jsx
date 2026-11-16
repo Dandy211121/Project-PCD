@@ -1,8 +1,9 @@
 import React from 'react';
 import { SeverityBadge, StatusBadge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
-import { Card, CardHeader } from '../components/ui/Card';
+import { Card } from '../components/ui/Card';
 import { EmptyState } from '../components/ui/EmptyState';
+import styles from './LaporanPage.module.css';
 
 export function LaporanPage({ inspections = [], onGoUpload, onNotify }) {
   const downloadJson = (data, filename) => {
@@ -15,74 +16,55 @@ export function LaporanPage({ inspections = [], onGoUpload, onNotify }) {
     a.download = filename;
     a.click();
     URL.revokeObjectURL(url);
-    onNotify('success', `${filename} berhasil diunduh.`);
+    onNotify('success', `${filename} diunduh.`);
   };
 
   return (
     <div>
-      <div style={{ marginBottom: 'var(--space-5)' }}>
-        <h1 style={{ fontSize: '20px', fontWeight: 700, letterSpacing: '-0.02em' }}>
-          Laporan Inspeksi
-        </h1>
-        <p style={{ fontSize: '13px', color: 'var(--text-muted)', marginTop: '2px' }}>
-          Ekspor riwayat inspeksi asli dari database SQLite
-        </p>
+      <div className="page-head">
+        <div>
+          <h1 className="page-title">Laporan</h1>
+          <p className="page-sub">
+            Unduh riwayat inspeksi dalam format JSON, per inspeksi atau sekaligus semuanya.
+          </p>
+        </div>
+        {inspections.length > 0 && (
+          <Button
+            variant="primary"
+            onClick={() => downloadJson(inspections, 'laporan_inspeksi_semua.json')}
+          >
+            Unduh semua (JSON)
+          </Button>
+        )}
       </div>
 
-      <Card>
-        <CardHeader
-          title="Arsip Laporan Tersedia"
-          subtitle="Format JSON terstruktur dari hasil prediksi ResNet-18"
-          action={
-            inspections.length > 0 && (
-              <Button
-                variant="primary"
-                size="sm"
-                onClick={() => downloadJson(inspections, 'laporan_inspeksi_semua.json')}
-              >
-                Unduh Semua (JSON)
-              </Button>
-            )
-          }
-        />
-
+      <Card className={styles.panel}>
         {inspections.length === 0 ? (
           <EmptyState
-            title="Belum ada laporan tersedia"
-            description="Unggah gambar struktur di menu Upload & Analisis untuk membuat riwayat laporan."
+            title="Belum ada laporan"
+            description="Laporan terbentuk dari inspeksi yang sudah dianalisis. Unggah gambar struktur untuk memulai."
             action={
               <Button variant="primary" size="sm" onClick={onGoUpload}>
-                Unggah Gambar
+                Unggah gambar
               </Button>
             }
           />
         ) : (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
+          <ul className={styles.list}>
             {inspections.map((item) => (
-              <div
-                key={item.id}
-                style={{
-                  display: 'flex',
-                  flexWrap: 'wrap',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  gap: 'var(--space-3)',
-                  padding: 'var(--space-3)',
-                  borderRadius: 'var(--radius-sm)',
-                  border: '1px solid var(--border)',
-                  backgroundColor: 'var(--surface-subtle)',
-                }}
-              >
-                <div>
-                  <div style={{ fontWeight: 600, fontSize: '13.5px' }}>
-                    <span className="mono-num">{item.id}</span> — {item.structure}
+              <li key={item.id} className={styles.item}>
+                <div className={styles.main}>
+                  <div className={styles.name}>
+                    <span className="mono-num">{item.id}</span>
+                    <span>{item.structure}</span>
                   </div>
-                  <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
-                    <span className="mono-num">{item.date}</span> · {item.predicted_class} (
-                    <span className="mono-num">{(item.confidence * 100).toFixed(1)}%</span>)
+                  <div className={styles.meta}>
+                    <span className="mono-num">{item.date}</span>
+                    <span>{item.predicted_class}</span>
+                    <span className="mono-num">{(item.confidence * 100).toFixed(1)}%</span>
                   </div>
                 </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
+                <div className={styles.side}>
                   <SeverityBadge severity={item.severity} />
                   <StatusBadge status={item.status} />
                   <Button
@@ -93,9 +75,9 @@ export function LaporanPage({ inspections = [], onGoUpload, onNotify }) {
                     Unduh
                   </Button>
                 </div>
-              </div>
+              </li>
             ))}
-          </div>
+          </ul>
         )}
       </Card>
     </div>

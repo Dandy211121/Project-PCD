@@ -1,29 +1,13 @@
-.header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: var(--space-4);
-  margin-bottom: var(--space-5);
-}
-
-.title {
-  font-size: 20px;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-}
-
-.subtitle {
-  font-size: 13px;
-  color: var(--text-muted);
-  margin-top: 2px;
+.panel {
+  padding: 0;
 }
 
 .controls {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
-  margin-bottom: var(--space-4);
+  padding: var(--space-4) var(--space-5);
+  border-bottom: 1px solid var(--border);
 }
 
 .filterRow {
@@ -38,18 +22,19 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-2);
+  gap: 6px;
 }
 
 .groupLabel {
-  font-size: 12px;
+  min-width: 68px;
+  font-size: 13px;
   color: var(--text-muted);
-  margin-right: 2px;
 }
 
 .localSearch {
   position: relative;
-  min-width: 240px;
+  width: 240px;
+  max-width: 100%;
 }
 
 .localSearchIcon {
@@ -57,26 +42,33 @@
   left: 10px;
   top: 50%;
   transform: translateY(-50%);
-  color: var(--text-muted);
-  pointer-events: none;
   display: grid;
   place-items: center;
+  color: var(--text-muted);
+  pointer-events: none;
 }
 
 .localInput {
   width: 100%;
-  height: 34px;
+  height: 32px;
   padding: 0 var(--space-3) 0 32px;
+  border: 1px solid var(--border-strong);
   border-radius: var(--radius-sm);
-  border: 1px solid var(--border);
-  background-color: var(--surface-subtle);
-  color: var(--text-primary);
+  background-color: var(--surface);
   font-size: 13px;
 }
 
 .localInput:focus {
   outline: none;
   border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+
+.loading {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-5);
 }
 
 .tableWrap {
@@ -86,68 +78,97 @@
 .table {
   width: 100%;
   border-collapse: collapse;
-  text-align: left;
-  font-size: 13.5px;
+  font-size: 14px;
 }
 
 .table th {
-  padding: var(--space-3) var(--space-3);
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--text-muted);
+  padding: 0 var(--space-4);
+  height: 40px;
+  background-color: var(--surface-subtle);
   border-bottom: 1px solid var(--border);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  text-align: left;
   white-space: nowrap;
+}
+
+.table th:first-child,
+.table td:first-child {
+  padding-left: var(--space-5);
+}
+
+.table th:last-child,
+.table td:last-child {
+  padding-right: var(--space-5);
+}
+
+.table td {
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--border);
+  vertical-align: middle;
 }
 
 .sortBtn {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  background: transparent;
+  gap: 4px;
+  padding: 0;
   border: none;
-  color: inherit;
+  background: transparent;
   font: inherit;
+  color: inherit;
   cursor: pointer;
-  padding: 2px 4px;
-  border-radius: 4px;
 }
 
 .sortBtn:hover {
   color: var(--text-primary);
 }
 
-.table td {
-  padding: var(--space-3) var(--space-3);
-  border-bottom: 1px solid var(--border);
-  vertical-align: middle;
-}
-
 .row {
   cursor: pointer;
-  transition: background-color 100ms var(--ease-standard);
-}
-
-.rowCascade {
-  animation: enterUp 220ms var(--ease-enter) backwards;
+  transition: background-color var(--dur-quick) var(--ease-standard);
 }
 
 .row:hover {
-  background-color: var(--surface-hover);
+  background-color: var(--surface-subtle);
+}
+
+.row:focus-visible {
+  outline-offset: -2px;
 }
 
 .idCell {
-  font-weight: 600;
-  color: var(--accent-text);
+  font-weight: 500;
+  white-space: nowrap;
 }
 
 .structName {
   font-weight: 500;
-  color: var(--text-primary);
 }
 
 .structCat {
-  font-size: 11.5px;
+  margin-top: 1px;
+  font-size: 12.5px;
   color: var(--text-muted);
+}
+
+.className {
+  font-weight: 500;
+}
+
+.actionsHead {
+  text-align: right !important;
+}
+
+.actionsCell {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.rowActions {
+  display: inline-flex;
+  gap: 4px;
 }
 
 .pagination {
@@ -156,13 +177,19 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
-  padding-top: var(--space-4);
-  font-size: 12.5px;
-  color: var(--text-muted);
+  padding: var(--space-3) var(--space-5);
+  font-size: 13px;
+  color: var(--text-secondary);
 }
 
 .pageBtns {
   display: flex;
   align-items: center;
-  gap: var(--space-2);
+  gap: var(--space-3);
+}
+
+.confirmText {
+  margin-bottom: var(--space-5);
+  font-size: 14px;
+  color: var(--text-secondary);
 }

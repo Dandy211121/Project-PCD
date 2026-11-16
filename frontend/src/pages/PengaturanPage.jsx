@@ -4,52 +4,49 @@ import { Card, CardHeader } from '../components/ui/Card';
 import { Slider } from '../components/ui/Slider';
 import { ToggleSwitch } from '../components/ui/ToggleSwitch';
 
-export function PengaturanPage({ theme, onToggleTheme, onNotify }) {
+export function PengaturanPage({ onNotify }) {
   const [confThreshold, setConfThreshold] = useState(75);
   const [autoMask, setAutoMask] = useState(true);
   const [criticalAlert, setCriticalAlert] = useState(true);
 
   return (
     <div>
-      <div style={{ marginBottom: 'var(--space-5)' }}>
-        <h1 style={{ fontSize: '20px', fontWeight: 700, letterSpacing: '-0.02em' }}>
-          Pengaturan Sistem
-        </h1>
-        <p style={{ fontSize: '13px', color: 'var(--text-muted)', marginTop: '2px' }}>
-          Konfigurasi tampilan dan ambang batas deteksi model ResNet-18
-        </p>
+      <div className="page-head">
+        <div>
+          <h1 className="page-title">Pengaturan</h1>
+          <p className="page-sub">
+            Atur tampilan penampil foto dan ambang batas deteksi model.
+          </p>
+        </div>
       </div>
 
       <div className="grid-12">
         <Card className="col-span-6">
-          <CardHeader title="Tampilan & Preferensi" subtitle="Tema dan notifikasi lapangan" />
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
-            <ToggleSwitch
-              id="theme-switch"
-              checked={theme === 'dark'}
-              onChange={onToggleTheme}
-              label="Mode Gelap (disarankan untuk kontras lapangan)"
-            />
+          <CardHeader title="Tampilan dan peringatan" />
+          <div className="stack-md">
             <ToggleSwitch
               id="mask-switch"
               checked={autoMask}
               onChange={setAutoMask}
-              label="Tampilkan layer Mask otomatis di Detail Viewer"
+              label="Tampilkan garis tepi retakan otomatis di penampil detail"
             />
             <ToggleSwitch
               id="alert-switch"
               checked={criticalAlert}
               onChange={setCriticalAlert}
-              label="Peringatan prioritas untuk retakan Kritis"
+              label="Beri peringatan untuk retakan kritis"
             />
           </div>
         </Card>
 
         <Card className="col-span-6">
-          <CardHeader title="Parameter Model ResNet-18" subtitle="Kalibrasi inferensi visual" />
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
+          <CardHeader
+            title="Parameter model"
+            subtitle="Hasil di bawah ambang ini ditandai perlu verifikasi"
+          />
+          <div className="stack-md">
             <Slider
-              label="Ambang Confidence Minimum"
+              label="Ambang confidence minimum"
               value={confThreshold}
               min={50}
               max={95}
@@ -60,9 +57,9 @@ export function PengaturanPage({ theme, onToggleTheme, onNotify }) {
               <Button
                 variant="primary"
                 size="sm"
-                onClick={() => onNotify('success', 'Konfigurasi sistem berhasil disimpan.')}
+                onClick={() => onNotify('success', 'Pengaturan disimpan.')}
               >
-                Simpan Pengaturan
+                Simpan pengaturan
               </Button>
             </div>
           </div>

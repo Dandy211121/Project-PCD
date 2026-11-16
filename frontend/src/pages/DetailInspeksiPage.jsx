@@ -8,6 +8,7 @@ import { Button } from '../components/ui/Button';
 import { Card, CardHeader } from '../components/ui/Card';
 import { Chip } from '../components/ui/Chip';
 import { EmptyState } from '../components/ui/EmptyState';
+import { IconChevronLeft } from '../components/ui/Icons';
 import { Modal } from '../components/ui/Modal';
 import styles from './DetailInspeksiPage.module.css';
 
@@ -66,10 +67,10 @@ export function DetailInspeksiPage({
       <Card>
         <EmptyState
           title="Belum ada inspeksi dipilih"
-          description="Unggah gambar struktur terlebih dahulu atau pilih baris dari daftar Inspeksi."
+          description="Unggah gambar struktur terlebih dahulu, atau pilih satu baris dari daftar Inspeksi."
           action={
             <Button variant="primary" size="sm" onClick={onGoUpload}>
-              Unggah Gambar
+              Unggah gambar
             </Button>
           }
         />
@@ -87,7 +88,7 @@ export function DetailInspeksiPage({
     try {
       await updateInspection(inspection.id, { status: newStatus });
       await onDataChanged();
-      onNotify('success', `Inspeksi ${inspection.id} ditandai sebagai ${newStatus}.`);
+      onNotify('success', `Inspeksi ${inspection.id} ditandai ${newStatus.toLowerCase()}.`);
     } catch (err) {
       onNotify('error', err.message);
     } finally {
@@ -105,7 +106,7 @@ export function DetailInspeksiPage({
       await updateInspection(inspection.id, { notes: noteText.trim() });
       await onDataChanged();
       setNoteModalOpen(false);
-      onNotify('success', 'Catatan inspeksi berhasil disimpan ke SQLite.');
+      onNotify('success', 'Catatan disimpan.');
     } catch (err) {
       onNotify('error', err.message);
     } finally {
@@ -119,7 +120,7 @@ export function DetailInspeksiPage({
       await updateInspection(inspection.id, payload);
       await onDataChanged();
       setEditModalOpen(false);
-      onNotify('success', `Inspeksi ${inspection.id} berhasil diperbarui.`);
+      onNotify('success', `Inspeksi ${inspection.id} diperbarui.`);
     } catch (err) {
       onNotify('error', err.message);
     } finally {
@@ -133,7 +134,7 @@ export function DetailInspeksiPage({
       await deleteInspection(inspection.id);
       await onDataChanged();
       setDeleteModalOpen(false);
-      onNotify('success', `Inspeksi ${inspection.id} berhasil dihapus.`);
+      onNotify('success', `Inspeksi ${inspection.id} dihapus.`);
       onBack();
     } catch (err) {
       onNotify('error', err.message);
@@ -152,7 +153,7 @@ export function DetailInspeksiPage({
     a.download = `${inspection.id}.json`;
     a.click();
     URL.revokeObjectURL(url);
-    onNotify('success', `Data ${inspection.id}.json berhasil diekspor.`);
+    onNotify('success', `${inspection.id}.json diunduh.`);
   };
 
   const handleViewerKeyDown = (e) => {
@@ -169,74 +170,76 @@ export function DetailInspeksiPage({
   };
 
   const sevMeta = SEVERITY_META[inspection.severity] || SEVERITY_META.sedang;
+  const hasOverlay = Boolean(inspection.overlay_url);
 
   return (
     <div>
+      <button type="button" className={styles.back} onClick={onBack}>
+        <IconChevronLeft size={14} />
+        Kembali ke daftar
+      </button>
+
       <div className={styles.topHeader}>
-        <div>
-          <div className={styles.titleGroup}>
-            <Button size="sm" variant="ghost" onClick={onBack}>
-              ← Kembali
-            </Button>
-            <h1 className={styles.title}>
-              <span className="mono-num">{inspection.id}</span> — {inspection.structure}
-            </h1>
+        <div className={styles.titleBlock}>
+          <div className={styles.titleRow}>
+            <h1 className="page-title">{inspection.structure}</h1>
             <StatusBadge status={inspection.status} />
           </div>
-          <p className={styles.subtitle}>
-            Inspektur: {inspection.inspector} · Tanggal:{' '}
-            <span className="mono-num">{inspection.created_at}</span> · Gunakan +/-/0 untuk zoom
-          </p>
+          <dl className={styles.meta}>
+            <div>
+              <dt>ID</dt>
+              <dd className="mono-num">{inspection.id}</dd>
+            </div>
+            <div>
+              <dt>Inspektur</dt>
+              <dd>{inspection.inspector}</dd>
+            </div>
+            <div>
+              <dt>Dibuat</dt>
+              <dd className="mono-num">{inspection.created_at}</dd>
+            </div>
+          </dl>
         </div>
 
         <div className={styles.actionsRow}>
           <Button size="sm" variant="secondary" onClick={() => setEditModalOpen(true)}>
-            Edit Data
+            Edit data
           </Button>
           <Button
             size="sm"
             variant="secondary"
-            disabled={saving}
+            disabled={saving || inspection.status === 'Ditinjau'}
             onClick={() => handleMarkStatus('Ditinjau')}
           >
-            Tandai Ditinjau
+            Tandai ditinjau
           </Button>
           <Button
             size="sm"
             variant="secondary"
-            disabled={saving}
+            disabled={saving || inspection.status === 'Selesai'}
             onClick={() => handleMarkStatus('Selesai')}
           >
-            Tandai Selesai
-          </Button>
-          <Button size="sm" variant="secondary" onClick={() => setNoteModalOpen(true)}>
-            Tambah Catatan
+            Tandai selesai
           </Button>
           <Button size="sm" variant="primary" onClick={handleExportJson}>
             Ekspor JSON
           </Button>
-          <Button
-            size="sm"
-            variant="ghost"
-            style={{ color: 'var(--sev-kritis-text)' }}
-            onClick={() => setDeleteModalOpen(true)}
-          >
+          <Button size="sm" variant="linkDanger" onClick={() => setDeleteModalOpen(true)}>
             Hapus
           </Button>
         </div>
       </div>
 
       <div className="grid-12">
-        {/* Left: Real Uploaded Image Viewer + Rekomendasi */}
-        <div className="col-span-8" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
+        <div className={`col-span-8 ${styles.column}`}>
           <Card className={styles.viewerCard}>
             <div className={styles.toolbar}>
               <div className={styles.toolGroup}>
                 <SeverityBadge severity={inspection.severity} />
-                <span className="mono-num" style={{ fontSize: '12.5px', color: 'var(--text-secondary)' }}>
-                  {inspection.predicted_class} ({(inspection.confidence * 100).toFixed(2)}%)
+                <span className={`${styles.predicted} mono-num`}>
+                  {inspection.predicted_class}, {(inspection.confidence * 100).toFixed(2)}%
                 </span>
-                {inspection.overlay_url && (
+                {hasOverlay && (
                   <Chip
                     active={showEdges}
                     onClick={() => {
@@ -244,48 +247,48 @@ export function DetailInspeksiPage({
                       setSplitPct((v) => (v < 90 ? 100 : 60));
                     }}
                   >
-                    Garis Tepi Retakan
+                    Garis tepi retakan
                   </Chip>
                 )}
               </div>
 
               <div className={styles.toolGroup}>
-                {inspection.overlay_url && showEdges && (
+                {hasOverlay && showEdges && (
                   <Button
                     size="sm"
                     variant="ghost"
                     onClick={() => setSplitPct((p) => (p === 100 ? 50 : 100))}
                   >
-                    {splitPct === 100 ? 'Bandingkan Asli' : 'Full Overlay'}
+                    {splitPct === 100 ? 'Bandingkan dengan asli' : 'Tampilkan overlay penuh'}
                   </Button>
                 )}
                 <Button size="sm" variant="ghost" onClick={triggerScanDemo}>
-                  Simulasi Scan
+                  Simulasi pindai
                 </Button>
-                <Button
-                  size="sm"
-                  variant="secondary"
-                  onClick={() => setZoom((z) => Math.max(1, Number((z - 0.25).toFixed(2))))}
-                  aria-label="Perkecil zoom"
-                >
-                  -
-                </Button>
-                <span className="mono-num" style={{ fontSize: '12px', minWidth: '44px', textAlign: 'center' }}>
-                  {Math.round(zoom * 100)}%
-                </span>
-                <Button
-                  size="sm"
-                  variant="secondary"
-                  onClick={() => setZoom((z) => Math.min(3, Number((z + 0.25).toFixed(2))))}
-                  aria-label="Perbesar zoom"
-                >
-                  +
-                </Button>
+                <div className={styles.zoomGroup} role="group" aria-label="Zoom">
+                  <button
+                    type="button"
+                    className={styles.zoomBtn}
+                    onClick={() => setZoom((z) => Math.max(1, Number((z - 0.25).toFixed(2))))}
+                    aria-label="Perkecil zoom"
+                  >
+                    −
+                  </button>
+                  <span className={`${styles.zoomValue} mono-num`}>{Math.round(zoom * 100)}%</span>
+                  <button
+                    type="button"
+                    className={styles.zoomBtn}
+                    onClick={() => setZoom((z) => Math.min(3, Number((z + 0.25).toFixed(2))))}
+                    aria-label="Perbesar zoom"
+                  >
+                    +
+                  </button>
+                </div>
                 <Button size="sm" variant="ghost" onClick={() => setZoom(1)}>
                   Reset
                 </Button>
                 <Button size="sm" variant="ghost" onClick={() => setIsFullscreen((f) => !f)}>
-                  {isFullscreen ? 'Keluar Fullscreen' : 'Fullscreen'}
+                  {isFullscreen ? 'Keluar layar penuh' : 'Layar penuh'}
                 </Button>
               </div>
             </div>
@@ -295,51 +298,31 @@ export function DetailInspeksiPage({
               tabIndex={0}
               onKeyDown={handleViewerKeyDown}
               className={`${styles.viewport} ${isFullscreen ? styles.viewportFullscreen : ''}`}
-              aria-label="Viewer foto struktur hasil inspeksi"
+              aria-label="Penampil foto struktur. Tombol plus, minus, dan nol untuk zoom."
             >
-              <div
-                className={styles.canvasStage}
-                style={{
-                  transform: `scale(${zoom})`,
-                  display: 'grid',
-                  placeItems: 'center',
-                }}
-              >
-                <div style={{ position: 'relative', display: 'inline-grid', placeItems: 'center', maxWidth: '100%', maxHeight: '100%' }}>
+              <div className={styles.canvasStage} style={{ transform: `scale(${zoom})` }}>
+                <div className={styles.imageBox}>
                   <img
                     src={getImageUrl(inspection.image_url)}
                     alt={inspection.structure}
-                    style={{
-                      maxWidth: '100%',
-                      maxHeight: '460px',
-                      objectFit: 'contain',
-                      border: `2px solid ${sevMeta.colorVar}`,
-                      borderRadius: '4px',
-                      display: 'block',
-                    }}
+                    className={styles.photo}
+                    style={{ borderColor: sevMeta.colorVar }}
                   />
-                  {showEdges && inspection.overlay_url && (
+                  {showEdges && hasOverlay && (
                     <img
                       src={getImageUrl(inspection.overlay_url)}
-                      alt="Garis tepi retakan hasil deteksi PCD"
-                      style={{
-                        position: 'absolute',
-                        inset: 0,
-                        width: '100%',
-                        height: '100%',
-                        objectFit: 'contain',
-                        pointerEvents: 'none',
-                        clipPath: `inset(0 ${100 - splitPct}% 0 0)`,
-                      }}
+                      alt="Garis tepi retakan hasil deteksi"
+                      className={styles.overlay}
+                      style={{ clipPath: `inset(0 ${100 - splitPct}% 0 0)` }}
                     />
                   )}
                 </div>
               </div>
 
-              {showEdges && inspection.overlay_url && splitPct < 100 && (
+              {showEdges && hasOverlay && splitPct < 100 && (
                 <>
                   <span className={styles.splitTag} style={{ left: 10 }}>
-                    Garis Tepi PCD
+                    Garis tepi
                   </span>
                   <span className={styles.splitTag} style={{ right: 10 }}>
                     Asli
@@ -363,14 +346,16 @@ export function DetailInspeksiPage({
                     }}
                   >
                     <div className={styles.splitKnob} aria-hidden="true">
-                      ⇄
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="square">
+                        <path d="M8 6 2 12l6 6M16 6l6 6-6 6" />
+                      </svg>
                     </div>
                   </div>
                 </>
               )}
 
               {isScanning && (
-                <div className={`${styles.scanLine} motion-disable-reduced`} aria-hidden="true">
+                <div className={styles.scanLine} aria-hidden="true">
                   <div className={styles.scanBeam} />
                 </div>
               )}
@@ -385,74 +370,60 @@ export function DetailInspeksiPage({
           />
         </div>
 
-        {/* Right Panel: Real ResNet-18 Metrics & Notes */}
-        <div className="col-span-4" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
+        <div className={`col-span-4 ${styles.column}`}>
           <Card compact>
             <CardHeader
-              title="Hasil Klasifikasi ResNet-18"
-              subtitle="Skor probabilitas tiap kelas"
+              title="Hasil klasifikasi"
+              subtitle="Probabilitas tiap kelas dari ResNet-18"
             />
-            <div className={styles.specGrid} style={{ marginBottom: 'var(--space-3)' }}>
-              <div className={styles.specCell}>
-                <div className={styles.specLabel}>Kelas Terdeteksi</div>
-                <div className={styles.specVal}>{inspection.predicted_class}</div>
+            <dl className={styles.specList}>
+              <div>
+                <dt>Jenis retakan</dt>
+                <dd>{inspection.predicted_class}</dd>
               </div>
-              <div className={styles.specCell}>
-                <div className={styles.specLabel}>Confidence</div>
-                <div className={`${styles.specVal} mono-num`}>
-                  {(inspection.confidence * 100).toFixed(2)}%
-                </div>
+              <div>
+                <dt>Confidence</dt>
+                <dd className="mono-num">{(inspection.confidence * 100).toFixed(2)}%</dd>
               </div>
-              <div className={styles.specCell}>
-                <div className={styles.specLabel}>Kategori</div>
-                <div className={styles.specVal}>{inspection.category}</div>
+              <div>
+                <dt>Kategori</dt>
+                <dd>{inspection.category}</dd>
               </div>
-              <div className={styles.specCell}>
-                <div className={styles.specLabel}>Keparahan</div>
-                <div className={styles.specVal}>{sevMeta.label}</div>
+              <div>
+                <dt>Keparahan</dt>
+                <dd>{sevMeta.label}</dd>
               </div>
-            </div>
+            </dl>
 
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+            <ul className={styles.probList}>
               {Object.entries(inspection.probabilities || {}).map(([cls, prob]) => (
-                <div key={cls} style={{ fontSize: '12.5px' }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '4px' }}>
+                <li key={cls}>
+                  <div className={styles.probTop}>
                     <span>{cls}</span>
                     <span className="mono-num">{(prob * 100).toFixed(2)}%</span>
                   </div>
-                  <div
-                    style={{
-                      height: '7px',
-                      borderRadius: '999px',
-                      backgroundColor: 'var(--surface-subtle)',
-                      overflow: 'hidden',
-                    }}
-                  >
+                  <div className={styles.probTrack}>
                     <div
-                      style={{
-                        height: '100%',
-                        width: `${Math.round(prob * 100)}%`,
-                        backgroundColor: 'var(--accent)',
-                      }}
+                      className={styles.probFill}
+                      style={{ width: `${Math.round(prob * 100)}%` }}
                     />
                   </div>
-                </div>
+                </li>
               ))}
-            </div>
+            </ul>
           </Card>
 
           <Card compact>
             <CardHeader
-              title="Catatan Inspektur"
-              subtitle="Tersimpan di database SQLite"
+              title="Catatan inspektur"
               action={
-                <Button size="sm" variant="ghost" onClick={() => setNoteModalOpen(true)}>
-                  Edit
+                <Button size="sm" variant="secondary" onClick={() => setNoteModalOpen(true)}>
+                  {inspection.notes ? 'Edit' : 'Tambah'}
                 </Button>
               }
             />
-            <p style={{ fontSize: '13px', color: 'var(--text-secondary)', whiteSpace: 'pre-wrap' }}>
-              {inspection.notes ? inspection.notes : 'Belum ada catatan teknis untuk inspeksi ini.'}
+            <p className={styles.notes}>
+              {inspection.notes ? inspection.notes : 'Belum ada catatan untuk inspeksi ini.'}
             </p>
           </Card>
         </div>
@@ -461,20 +432,20 @@ export function DetailInspeksiPage({
       <Modal
         open={noteModalOpen}
         onClose={() => setNoteModalOpen(false)}
-        title={`Catatan — ${inspection.id}`}
+        title={`Catatan untuk ${inspection.id}`}
       >
         <textarea
-          className={styles.notesTextarea}
-          placeholder="Tulis catatan teknis inspeksi lapangan..."
+          className={`input ${styles.notesTextarea}`}
+          placeholder="Tulis catatan teknis dari inspeksi lapangan"
           value={noteText}
           onChange={(e) => setNoteText(e.target.value)}
         />
-        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 'var(--space-2)' }}>
-          <Button variant="ghost" onClick={() => setNoteModalOpen(false)}>
+        <div className="form-actions">
+          <Button variant="secondary" onClick={() => setNoteModalOpen(false)}>
             Batal
           </Button>
           <Button variant="primary" disabled={saving} onClick={handleSaveNote}>
-            Simpan Catatan
+            Simpan catatan
           </Button>
         </div>
       </Modal>
@@ -490,22 +461,17 @@ export function DetailInspeksiPage({
       <Modal
         open={deleteModalOpen}
         onClose={() => setDeleteModalOpen(false)}
-        title={`Hapus Inspeksi ${inspection.id}?`}
+        title={`Hapus inspeksi ${inspection.id}?`}
       >
-        <p style={{ fontSize: '13.5px', color: 'var(--text-secondary)', marginBottom: 'var(--space-5)' }}>
-          Data inspeksi <strong>{inspection.structure}</strong> beserta foto yang tersimpan akan dihapus permanen dari database SQLite.
+        <p className={styles.confirmText}>
+          Data inspeksi <strong>{inspection.structure}</strong> beserta fotonya akan dihapus permanen dari database. Tindakan ini tidak bisa dibatalkan.
         </p>
-        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 'var(--space-2)' }}>
-          <Button variant="ghost" onClick={() => setDeleteModalOpen(false)}>
+        <div className="form-actions">
+          <Button variant="secondary" onClick={() => setDeleteModalOpen(false)}>
             Batal
           </Button>
-          <Button
-            variant="primary"
-            disabled={saving}
-            style={{ backgroundColor: 'var(--sev-kritis)', borderColor: 'var(--sev-kritis)' }}
-            onClick={handleDelete}
-          >
-            {saving ? 'Menghapus...' : 'Ya, Hapus'}
+          <Button variant="danger" disabled={saving} onClick={handleDelete}>
+            {saving ? 'Menghapus' : 'Hapus inspeksi'}
           </Button>
         </div>
       </Modal>

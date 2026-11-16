@@ -1,40 +1,43 @@
 .stack {
   position: fixed;
-  right: var(--space-5);
-  bottom: var(--space-5);
+  right: var(--space-6);
+  bottom: var(--space-6);
+  z-index: var(--z-toast);
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
-  z-index: var(--z-toast);
-  max-width: 360px;
+  max-width: min(420px, calc(100vw - 32px));
 }
 
 .toast {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: var(--space-3);
   padding: var(--space-3) var(--space-4);
-  background-color: var(--surface-elevated);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-sm);
-  box-shadow: var(--shadow-lg);
-  font-size: 13px;
-  color: var(--text-primary);
-  animation: enterUp 220ms var(--ease-enter) forwards;
-}
-
-.error {
-  border-color: var(--sev-kritis-border);
-  background-color: var(--sev-kritis-bg);
-  animation: errorShake 350ms var(--ease-standard) forwards;
+  background-color: var(--text-primary);
+  color: #fff;
+  border-left: 4px solid var(--text-muted);
+  border-radius: 0;
+  font-size: 13.5px;
+  line-height: 1.45;
+  animation: toastIn 180ms var(--ease-enter);
 }
 
 .success {
-  border-color: var(--sev-ringan-border);
+  border-left-color: var(--sev-ringan);
+}
+
+.error {
+  border-left-color: var(--sev-kritis);
+}
+
+.toast svg {
+  flex-shrink: 0;
+  margin-top: 1px;
 }
 
 .checkPath {
   stroke-dasharray: 36;
   stroke-dashoffset: 36;
-  animation: checkDraw 300ms var(--ease-enter) forwards;
+  animation: checkDraw 260ms var(--ease-standard) 80ms forwards;
 }
