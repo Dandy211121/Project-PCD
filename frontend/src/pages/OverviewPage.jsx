@@ -479,7 +479,7 @@ export function OverviewPage({ overview, onOpenInspection, onGoUpload }) {
                       · <span className="mono-num">{item.date}</span>
                     </div>
                   </div>
-                  <SeverityBadge severity={item.severity} />
+                  <SeverityBadge severity={item.severity} predictedClass={item.predicted_class} />
                 </button>
               ))}
             </div>

@@ -169,6 +169,9 @@ export function DetailInspeksiPage({
   };
 
   const sevMeta = SEVERITY_META[inspection.severity] || SEVERITY_META.sedang;
+  const isNormalWall = (inspection.predicted_class || '')
+    .toLowerCase()
+    .includes('tidak ada retakan');
 
   return (
     <div>
@@ -232,11 +235,14 @@ export function DetailInspeksiPage({
           <Card className={styles.viewerCard}>
             <div className={styles.toolbar}>
               <div className={styles.toolGroup}>
-                <SeverityBadge severity={inspection.severity} />
+                <SeverityBadge
+                  severity={inspection.severity}
+                  predictedClass={inspection.predicted_class}
+                />
                 <span className="mono-num" style={{ fontSize: '12.5px', color: 'var(--text-secondary)' }}>
                   {inspection.predicted_class} ({(inspection.confidence * 100).toFixed(2)}%)
                 </span>
-                {inspection.overlay_url && (
+                {!isNormalWall && inspection.overlay_url && (
                   <Chip
                     active={showEdges}
                     onClick={() => {
@@ -250,7 +256,7 @@ export function DetailInspeksiPage({
               </div>
 
               <div className={styles.toolGroup}>
-                {inspection.overlay_url && showEdges && (
+                {!isNormalWall && inspection.overlay_url && showEdges && (
                   <Button
                     size="sm"
                     variant="ghost"
@@ -389,12 +395,16 @@ export function DetailInspeksiPage({
         <div className="col-span-4" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
           <Card compact>
             <CardHeader
-              title="Hasil Klasifikasi ResNet-18"
-              subtitle="Skor probabilitas tiap kelas"
+              title={isNormalWall ? 'Hasil Pemeriksaan Permukaan' : 'Hasil Klasifikasi ResNet-18'}
+              subtitle={
+                isNormalWall
+                  ? 'Verifikasi pra-proses citra (PCD)'
+                  : 'Skor probabilitas tiap kelas'
+              }
             />
             <div className={styles.specGrid} style={{ marginBottom: 'var(--space-3)' }}>
               <div className={styles.specCell}>
-                <div className={styles.specLabel}>Kelas Terdeteksi</div>
+                <div className={styles.specLabel}>Status Deteksi</div>
                 <div className={styles.specVal}>{inspection.predicted_class}</div>
               </div>
               <div className={styles.specCell}>
@@ -408,37 +418,55 @@ export function DetailInspeksiPage({
                 <div className={styles.specVal}>{inspection.category}</div>
               </div>
               <div className={styles.specCell}>
-                <div className={styles.specLabel}>Keparahan</div>
-                <div className={styles.specVal}>{sevMeta.label}</div>
+                <div className={styles.specLabel}>Kondisi</div>
+                <div className={styles.specVal}>
+                  {isNormalWall ? 'Normal / Utuh' : sevMeta.label}
+                </div>
               </div>
             </div>
 
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-              {Object.entries(inspection.probabilities || {}).map(([cls, prob]) => (
-                <div key={cls} style={{ fontSize: '12.5px' }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '4px' }}>
-                    <span>{cls}</span>
-                    <span className="mono-num">{(prob * 100).toFixed(2)}%</span>
-                  </div>
-                  <div
-                    style={{
-                      height: '7px',
-                      borderRadius: '999px',
-                      backgroundColor: 'var(--surface-subtle)',
-                      overflow: 'hidden',
-                    }}
-                  >
+            {isNormalWall ? (
+              <div
+                style={{
+                  padding: 'var(--space-3)',
+                  borderRadius: 'var(--radius-sm)',
+                  border: '1px solid var(--sev-ringan-border)',
+                  backgroundColor: 'var(--sev-ringan-bg)',
+                  color: 'var(--sev-ringan-text)',
+                  fontSize: '12.5px',
+                  lineHeight: 1.5,
+                }}
+              >
+                Permukaan terdeteksi <strong>mulus / utuh</strong> (tidak ditemukan celah retakan pada citra), sehingga klasifikasi 3 kelas keparahan retakan tidak diterapkan.
+              </div>
+            ) : (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                {Object.entries(inspection.probabilities || {}).map(([cls, prob]) => (
+                  <div key={cls} style={{ fontSize: '12.5px' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '4px' }}>
+                      <span>{cls}</span>
+                      <span className="mono-num">{(prob * 100).toFixed(2)}%</span>
+                    </div>
                     <div
                       style={{
-                        height: '100%',
-                        width: `${Math.round(prob * 100)}%`,
-                        backgroundColor: 'var(--accent)',
+                        height: '7px',
+                        borderRadius: '999px',
+                        backgroundColor: 'var(--surface-subtle)',
+                        overflow: 'hidden',
                       }}
-                    />
+                    >
+                      <div
+                        style={{
+                          height: '100%',
+                          width: `${Math.round(prob * 100)}%`,
+                          backgroundColor: 'var(--accent)',
+                        }}
+                      />
+                    </div>
                   </div>
-                </div>
-              ))}
-            </div>
+                ))}
+              </div>
+            )}
           </Card>
 
           <Card compact>

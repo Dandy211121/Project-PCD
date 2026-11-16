@@ -153,7 +153,20 @@ async def predict_crack(
 
     severity = map_class_to_severity(result["predicted_class"], result["confidence"])
     overlay_filename = f"{inspection_id}_{uuid4().hex[:8]}_edges.png"
-    generate_crack_edge_overlay(image, UPLOADS_DIR / overlay_filename, severity=severity)
+    pcd_info = generate_crack_edge_overlay(
+        image, UPLOADS_DIR / overlay_filename, severity=severity
+    )
+
+    predicted_class = result["predicted_class"]
+    confidence = result["confidence"]
+
+    # Jika secara PCD tidak ditemukan celah/garis retakan (misal tembok mulus),
+    # cegah model 3-kelas memaksa klasifikasi ke salah satu kelas retakan.
+    if not pcd_info["has_crack_features"]:
+        predicted_class = "Tidak Ada Retakan (Normal)"
+        severity = "ringan"
+        confidence = round(max(0.88, 1.0 - pcd_info["crack_ratio"] * 50), 4)
+
     clean_structure = structure.strip() or (file.filename or "Struktur Lapangan")
 
     record = insert_inspection(
@@ -163,9 +176,9 @@ async def predict_crack(
         inspector=inspector.strip() or "Ir. Bagas Pratama",
         image_filename=saved_filename,
         overlay_filename=overlay_filename,
-        predicted_class=result["predicted_class"],
+        predicted_class=predicted_class,
         severity=severity,
-        confidence=result["confidence"],
+        confidence=confidence,
         probabilities=result["probabilities"],
     )
 

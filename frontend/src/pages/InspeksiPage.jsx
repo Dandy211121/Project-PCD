@@ -284,7 +284,7 @@ export function InspeksiPage({
                       <td className="mono-num">{row.date}</td>
                       <td style={{ fontWeight: 600 }}>{row.predicted_class}</td>
                       <td>
-                        <SeverityBadge severity={row.severity} />
+                        <SeverityBadge severity={row.severity} predictedClass={row.predicted_class} />
                       </td>
                       <td className="mono-num">{(row.confidence * 100).toFixed(1)}%</td>
                       <td>

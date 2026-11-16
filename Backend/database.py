@@ -74,9 +74,17 @@ def _row_to_dict(row: sqlite3.Row) -> dict[str, Any]:
 
 def generate_next_id() -> str:
     year = datetime.now().year
+    prefix = f"INS-{year}-"
     with get_connection() as conn:
-        count = conn.execute("SELECT COUNT(*) FROM inspections").fetchone()[0]
-    return f"INS-{year}-{count + 1:03d}"
+        rows = conn.execute(
+            "SELECT id FROM inspections WHERE id LIKE ?", (f"{prefix}%",)
+        ).fetchall()
+    max_num = 0
+    for row in rows:
+        suffix = row["id"].removeprefix(prefix)
+        if suffix.isdigit():
+            max_num = max(max_num, int(suffix))
+    return f"{prefix}{max_num + 1:03d}"
 
 
 def insert_inspection(

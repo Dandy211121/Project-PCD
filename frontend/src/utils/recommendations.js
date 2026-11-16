@@ -30,7 +30,21 @@ export function getConfidenceAdvice(confidence) {
   };
 }
 
-export function getSeverityActionPlan(severity) {
+export function getSeverityActionPlan(severity, predictedClass = '') {
+  if (predictedClass.toLowerCase().includes('tidak ada retakan')) {
+    return {
+      range: '0% Indeks Risiko',
+      title: 'Kondisi Permukaan Utuh / Normal',
+      timeframe: 'Tidak perlu perbaikan',
+      summaryDesc:
+        'tidak menunjukkan adanya celah atau garis retakan signifikan pada pemrosesan citra',
+      steps: [
+        'Tidak diperlukan tindakan perbaikan struktural maupun penutupan celah.',
+        'Simpan sebagai dokumentasi kondisi awal (baseline) struktur.',
+      ],
+    };
+  }
+
   switch (severity) {
     case 'kritis':
       return {
@@ -95,8 +109,12 @@ export function buildAnalysisExplanation({
 }) {
   const pctText = `${(confidence * 100).toFixed(1)}%`;
   const confAdvice = getConfidenceAdvice(confidence);
-  const sevPlan = getSeverityActionPlan(severity);
+  const sevPlan = getSeverityActionPlan(severity, predictedClass);
   const label = predictedClass || 'Retakan';
+
+  if (label.toLowerCase().includes('tidak ada retakan')) {
+    return `Berdasarkan analisis citra ${category.toLowerCase()}, permukaan struktur terdeteksi mulus/utuh (${label}) dengan skor ${pctText}. Pemrosesan citra tidak menemukan celah retakan signifikan sehingga tidak diperlukan tindakan perbaikan.`;
+  }
 
   return `Berdasarkan analisis citra ${category.toLowerCase()}, model ResNet-18 mengklasifikasikan kondisi sebagai ${label} dengan tingkat keyakinan ${pctText} (${confAdvice.level}). Kondisi ini ${sevPlan.summaryDesc}. Rekomendasi target penanganan: ${sevPlan.timeframe}.`;
 }
