@@ -226,22 +226,38 @@ export function UploadPage({ onOpenInspection, onDataChanged, onNotify }) {
                 </div>
               </div>
 
-              <ul className={styles.probList}>
-                {Object.entries(prediction.probabilities || {}).map(([cls, prob]) => (
-                  <li key={cls}>
-                    <div className={styles.probTop}>
-                      <span>{cls}</span>
-                      <span className="mono-num">{(prob * 100).toFixed(2)}%</span>
-                    </div>
-                    <div className={styles.probTrack}>
-                      <div
-                        className={styles.probFill}
-                        style={{ width: `${Math.round(prob * 100)}%` }}
-                      />
-                    </div>
-                  </li>
-                ))}
-              </ul>
+              {(prediction.predicted_class || '').toLowerCase().includes('tidak ada retakan') ? (
+                <div
+                  style={{
+                    padding: 'var(--space-3)',
+                    borderRadius: 'var(--radius-sm)',
+                    border: '1px solid var(--sev-ringan-border)',
+                    backgroundColor: 'var(--sev-ringan-bg)',
+                    color: 'var(--sev-ringan-text)',
+                    fontSize: '12.5px',
+                    lineHeight: 1.5,
+                  }}
+                >
+                  Permukaan terdeteksi <strong>mulus / utuh</strong> (tidak ditemukan celah retakan pada citra), sehingga skor 3 kelas retakan tidak diterapkan.
+                </div>
+              ) : (
+                <ul className={styles.probList}>
+                  {Object.entries(prediction.probabilities || {}).map(([cls, prob]) => (
+                    <li key={cls}>
+                      <div className={styles.probTop}>
+                        <span>{cls}</span>
+                        <span className="mono-num">{(prob * 100).toFixed(2)}%</span>
+                      </div>
+                      <div className={styles.probTrack}>
+                        <div
+                          className={styles.probFill}
+                          style={{ width: `${Math.round(prob * 100)}%` }}
+                        />
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
 
               {prediction.id && (
                 <div className={styles.actions}>

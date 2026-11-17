@@ -170,6 +170,9 @@ export function DetailInspeksiPage({
   };
 
   const sevMeta = SEVERITY_META[inspection.severity] || SEVERITY_META.sedang;
+  const isNormalWall = (inspection.predicted_class || '')
+    .toLowerCase()
+    .includes('tidak ada retakan');
   const hasOverlay = Boolean(inspection.overlay_url);
 
   return (
@@ -235,11 +238,14 @@ export function DetailInspeksiPage({
           <Card className={styles.viewerCard}>
             <div className={styles.toolbar}>
               <div className={styles.toolGroup}>
-                <SeverityBadge severity={inspection.severity} />
+                <SeverityBadge
+                  severity={inspection.severity}
+                  predictedClass={inspection.predicted_class}
+                />
                 <span className={`${styles.predicted} mono-num`}>
                   {inspection.predicted_class}, {(inspection.confidence * 100).toFixed(2)}%
                 </span>
-                {hasOverlay && (
+                {!isNormalWall && hasOverlay && (
                   <Chip
                     active={showEdges}
                     onClick={() => {
@@ -253,7 +259,7 @@ export function DetailInspeksiPage({
               </div>
 
               <div className={styles.toolGroup}>
-                {hasOverlay && showEdges && (
+                {!isNormalWall && hasOverlay && showEdges && (
                   <Button
                     size="sm"
                     variant="ghost"
@@ -373,12 +379,16 @@ export function DetailInspeksiPage({
         <div className={`col-span-4 ${styles.column}`}>
           <Card compact>
             <CardHeader
-              title="Hasil klasifikasi"
-              subtitle="Probabilitas tiap kelas dari ResNet-18"
+              title={isNormalWall ? 'Hasil pemeriksaan permukaan' : 'Hasil klasifikasi'}
+              subtitle={
+                isNormalWall
+                  ? 'Verifikasi pra-proses citra (PCD)'
+                  : 'Probabilitas tiap kelas dari ResNet-18'
+              }
             />
             <dl className={styles.specList}>
               <div>
-                <dt>Jenis retakan</dt>
+                <dt>{isNormalWall ? 'Status deteksi' : 'Jenis retakan'}</dt>
                 <dd>{inspection.predicted_class}</dd>
               </div>
               <div>
@@ -390,27 +400,43 @@ export function DetailInspeksiPage({
                 <dd>{inspection.category}</dd>
               </div>
               <div>
-                <dt>Keparahan</dt>
-                <dd>{sevMeta.label}</dd>
+                <dt>{isNormalWall ? 'Kondisi' : 'Keparahan'}</dt>
+                <dd>{isNormalWall ? 'Normal / Utuh' : sevMeta.label}</dd>
               </div>
             </dl>
 
-            <ul className={styles.probList}>
-              {Object.entries(inspection.probabilities || {}).map(([cls, prob]) => (
-                <li key={cls}>
-                  <div className={styles.probTop}>
-                    <span>{cls}</span>
-                    <span className="mono-num">{(prob * 100).toFixed(2)}%</span>
-                  </div>
-                  <div className={styles.probTrack}>
-                    <div
-                      className={styles.probFill}
-                      style={{ width: `${Math.round(prob * 100)}%` }}
-                    />
-                  </div>
-                </li>
-              ))}
-            </ul>
+            {isNormalWall ? (
+              <div
+                style={{
+                  padding: 'var(--space-3)',
+                  borderRadius: 'var(--radius-sm)',
+                  border: '1px solid var(--sev-ringan-border)',
+                  backgroundColor: 'var(--sev-ringan-bg)',
+                  color: 'var(--sev-ringan-text)',
+                  fontSize: '12.5px',
+                  lineHeight: 1.5,
+                }}
+              >
+                Permukaan terdeteksi <strong>mulus / utuh</strong> (tidak ditemukan celah retakan pada citra), sehingga klasifikasi 3 kelas keparahan retakan tidak diterapkan.
+              </div>
+            ) : (
+              <ul className={styles.probList}>
+                {Object.entries(inspection.probabilities || {}).map(([cls, prob]) => (
+                  <li key={cls}>
+                    <div className={styles.probTop}>
+                      <span>{cls}</span>
+                      <span className="mono-num">{(prob * 100).toFixed(2)}%</span>
+                    </div>
+                    <div className={styles.probTrack}>
+                      <div
+                        className={styles.probFill}
+                        style={{ width: `${Math.round(prob * 100)}%` }}
+                      />
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
           </Card>
 
           <Card compact>

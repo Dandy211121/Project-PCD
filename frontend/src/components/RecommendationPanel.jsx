@@ -20,7 +20,7 @@ export function RecommendationPanel({
   category = 'Struktur',
 }) {
   const confAdvice = getConfidenceAdvice(confidence);
-  const sevPlan = getSeverityActionPlan(severity);
+  const sevPlan = getSeverityActionPlan(severity, predictedClass);
   const explanation = buildAnalysisExplanation({
     predictedClass,
     confidence,

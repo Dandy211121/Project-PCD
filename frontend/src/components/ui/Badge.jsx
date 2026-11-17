@@ -4,13 +4,24 @@ import styles from './Badge.module.css';
 
 /* Keparahan ditulis sebagai meter 4 batang: jumlah batang terisi = tingkat.
    Warna hanya penguat; labelnya selalu ada sebagai teks. */
-export function SeverityBadge({ severity, className = '' }) {
-  const meta = SEVERITY_META[severity] || SEVERITY_META.ringan;
+export function SeverityBadge({ severity, predictedClass = '', className = '' }) {
+  const isNormal =
+    predictedClass.toLowerCase().includes('tidak ada retakan') || severity === 'normal';
+  const meta = isNormal
+    ? {
+        label: 'Normal',
+        priority: 0,
+        colorVar: 'var(--sev-ringan)',
+        textVar: 'var(--sev-ringan-text)',
+      }
+    : SEVERITY_META[severity] || SEVERITY_META.ringan;
   return (
     <span
       className={`${styles.severity} ${className}`}
       style={{ '--sev': meta.colorVar, '--sev-text': meta.textVar }}
-      aria-label={`Tingkat keparahan: ${meta.label}`}
+      aria-label={
+        isNormal ? 'Kondisi: Normal / Tidak Ada Retakan' : `Tingkat keparahan: ${meta.label}`
+      }
     >
       <span className={styles.meter} aria-hidden="true">
         {[1, 2, 3, 4].map((n) => (

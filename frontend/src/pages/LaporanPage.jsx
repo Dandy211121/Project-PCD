@@ -65,7 +65,7 @@ export function LaporanPage({ inspections = [], onGoUpload, onNotify }) {
                   </div>
                 </div>
                 <div className={styles.side}>
-                  <SeverityBadge severity={item.severity} />
+                  <SeverityBadge severity={item.severity} predictedClass={item.predicted_class} />
                   <StatusBadge status={item.status} />
                   <Button
                     size="sm"
