@@ -1,47 +1,48 @@
 .row {
-  display: inline-flex;
+  display: flex;
   align-items: center;
-  gap: var(--space-2);
+  gap: var(--space-3);
   cursor: pointer;
-  user-select: none;
 }
 
 .track {
   position: relative;
+  flex-shrink: 0;
   width: 38px;
-  height: 22px;
-  border-radius: var(--radius-pill);
-  background-color: var(--surface-subtle);
-  border: 1px solid var(--border-strong);
+  height: 20px;
   padding: 0;
+  border: 1px solid var(--border-strong);
+  border-radius: 0;
+  background-color: var(--surface);
   cursor: pointer;
   transition:
-    background-color 150ms var(--ease-standard),
-    border-color 150ms var(--ease-standard);
-}
-
-.checked {
-  background-color: var(--accent);
-  border-color: var(--accent);
+    background-color var(--dur-quick) var(--ease-standard),
+    border-color var(--dur-quick) var(--ease-standard);
 }
 
 .thumb {
   position: absolute;
   top: 2px;
   left: 2px;
-  width: 16px;
-  height: 16px;
-  border-radius: 50%;
-  background-color: #ffffff;
-  box-shadow: var(--shadow-sm);
-  transition: transform 150ms var(--ease-standard);
+  width: 14px;
+  height: 14px;
+  background-color: var(--text-muted);
+  transition:
+    transform var(--dur-standard) var(--ease-standard),
+    background-color var(--dur-quick) var(--ease-standard);
+}
+
+.checked {
+  background-color: var(--text-primary);
+  border-color: var(--text-primary);
 }
 
 .checked .thumb {
-  transform: translateX(16px);
+  transform: translateX(18px);
+  background-color: #fff;
 }
 
 .label {
-  font-size: 13px;
-  color: var(--text-secondary);
+  font-size: 14px;
+  color: var(--text-primary);
 }

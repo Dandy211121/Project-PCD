@@ -1,48 +1,61 @@
-.badge {
+.severity {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  padding: 3px 9px;
-  border-radius: var(--radius-pill);
-  font-size: 12px;
-  font-weight: 600;
-  line-height: 1.3;
-  border: 1px solid transparent;
+  gap: 8px;
+  white-space: nowrap;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-primary);
+}
+
+.meter {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 15px;
+}
+
+.meter i {
+  display: block;
+  width: 4px;
+  background-color: var(--border-strong);
+}
+
+.meter i:nth-child(1) { height: 6px; }
+.meter i:nth-child(2) { height: 9px; }
+.meter i:nth-child(3) { height: 12px; }
+.meter i:nth-child(4) { height: 15px; }
+
+.meter i.on {
+  background-color: var(--sev);
+}
+
+.sevLabel {
+  line-height: 15px;
+}
+
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+  color: var(--text-secondary);
   white-space: nowrap;
 }
 
-.ringan {
-  background-color: var(--sev-ringan-bg);
-  border-color: var(--sev-ringan-border);
-  color: var(--sev-ringan-text);
+.statusMark {
+  width: 8px;
+  height: 8px;
+  border: 1.5px solid var(--text-muted);
+  background: transparent;
 }
 
-.sedang {
-  background-color: var(--sev-sedang-bg);
-  border-color: var(--sev-sedang-border);
-  color: var(--sev-sedang-text);
+.review .statusMark {
+  border-color: var(--accent);
+  background: linear-gradient(90deg, var(--accent) 50%, transparent 50%);
 }
 
-.berat {
-  background-color: var(--sev-berat-bg);
-  border-color: var(--sev-berat-border);
-  color: var(--sev-berat-text);
-}
-
-.kritis {
-  background-color: var(--sev-kritis-bg);
-  border-color: var(--sev-kritis-border);
-  color: var(--sev-kritis-text);
-}
-
-.neutral {
-  background-color: var(--surface-subtle);
-  border-color: var(--border);
-  color: var(--text-secondary);
-}
-
-.accent {
-  background-color: var(--accent-soft);
-  border-color: rgba(59, 130, 246, 0.35);
-  color: var(--accent-text);
+.done .statusMark {
+  border-color: var(--sev-ringan);
+  background: var(--sev-ringan);
 }

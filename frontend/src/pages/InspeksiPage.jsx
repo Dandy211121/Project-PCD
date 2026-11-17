@@ -94,7 +94,7 @@ export function InspeksiPage({
     try {
       await updateInspection(targetId, payload);
       await onDataChanged?.();
-      onNotify?.('success', `Inspeksi ${targetId} berhasil diperbarui.`);
+      onNotify?.('success', `Inspeksi ${targetId} diperbarui.`);
       setEditingItem(null);
       onOpenInspection?.(targetId);
     } catch (err) {
@@ -110,7 +110,7 @@ export function InspeksiPage({
     try {
       await deleteInspection(deletingItem.id);
       await onDataChanged?.();
-      onNotify?.('success', `Inspeksi ${deletingItem.id} berhasil dihapus.`);
+      onNotify?.('success', `Inspeksi ${deletingItem.id} dihapus.`);
       setDeletingItem(null);
     } catch (err) {
       onNotify?.('error', err.message);
@@ -121,23 +121,23 @@ export function InspeksiPage({
 
   return (
     <div>
-      <div className={styles.header}>
+      <div className="page-head">
         <div>
-          <h1 className={styles.title}>Daftar Inspeksi Struktur</h1>
-          <p className={styles.subtitle}>
-            Kelola riwayat hasil prediksi ResNet-18 di SQLite (Tambah, Lihat, Edit, Hapus)
+          <h1 className="page-title">Inspeksi</h1>
+          <p className="page-sub">
+            Riwayat hasil prediksi ResNet-18. Buka baris untuk melihat detail, atau ubah dan hapus datanya.
           </p>
         </div>
-        <Button variant="primary" size="sm" onClick={onGoUpload}>
-          + Unggah Gambar Baru
+        <Button variant="primary" onClick={onGoUpload}>
+          Unggah gambar baru
         </Button>
       </div>
 
-      <Card>
+      <Card className={styles.panel}>
         <div className={styles.controls}>
           <div className={styles.filterRow}>
             <div className={styles.chipGroup} role="group" aria-label="Filter keparahan">
-              <span className={styles.groupLabel}>Keparahan:</span>
+              <span className={styles.groupLabel}>Keparahan</span>
               {['semua', 'ringan', 'sedang', 'berat', 'kritis'].map((sev) => (
                 <Chip
                   key={sev}
@@ -159,7 +159,7 @@ export function InspeksiPage({
               <input
                 type="search"
                 className={styles.localInput}
-                placeholder="Filter tabel..."
+                placeholder="Filter tabel"
                 value={localSearch}
                 onChange={(e) => {
                   setLocalSearch(e.target.value);
@@ -171,7 +171,7 @@ export function InspeksiPage({
           </div>
 
           <div className={styles.chipGroup} role="group" aria-label="Filter status">
-            <span className={styles.groupLabel}>Status:</span>
+            <span className={styles.groupLabel}>Status</span>
             {['semua', 'Baru', 'Ditinjau', 'Selesai'].map((st) => (
               <Chip
                 key={st}
@@ -188,27 +188,27 @@ export function InspeksiPage({
         </div>
 
         {isLoading ? (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', padding: '12px 0' }}>
+          <div className={styles.loading}>
             {Array.from({ length: 5 }).map((_, idx) => (
-              <Skeleton key={idx} height={42} />
+              <Skeleton key={idx} height={44} />
             ))}
           </div>
         ) : pageRows.length === 0 ? (
           <EmptyState
-            title={inspections.length === 0 ? 'Belum ada riwayat inspeksi' : 'Tidak ada data cocok'}
+            title={inspections.length === 0 ? 'Belum ada inspeksi' : 'Tidak ada data yang cocok'}
             description={
               inspections.length === 0
-                ? 'Unggah foto retakan di menu Upload & Analisis untuk mengisi database SQLite.'
+                ? 'Unggah foto retakan di menu Unggah & analisis untuk mulai mengisi riwayat.'
                 : 'Ubah filter atau kata kunci pencarian.'
             }
             action={
               inspections.length === 0 ? (
                 <Button variant="primary" size="sm" onClick={onGoUpload}>
-                  Unggah Gambar Pertama
+                  Unggah gambar pertama
                 </Button>
               ) : (
                 <Button variant="secondary" size="sm" onClick={resetFilters}>
-                  Reset Filter
+                  Atur ulang filter
                 </Button>
               )
             }
@@ -227,7 +227,7 @@ export function InspeksiPage({
                     </th>
                     <th>
                       <button type="button" className={styles.sortBtn} onClick={() => toggleSort('structure')}>
-                        Struktur / Lokasi
+                        Struktur
                         <IconSort direction={sortBy.key === 'structure' ? sortBy.dir : 'none'} />
                       </button>
                     </th>
@@ -239,7 +239,7 @@ export function InspeksiPage({
                     </th>
                     <th>
                       <button type="button" className={styles.sortBtn} onClick={() => toggleSort('predicted_class')}>
-                        Hasil Kelas
+                        Jenis retakan
                         <IconSort direction={sortBy.key === 'predicted_class' ? sortBy.dir : 'none'} />
                       </button>
                     </th>
@@ -256,15 +256,14 @@ export function InspeksiPage({
                       </button>
                     </th>
                     <th>Status</th>
-                    <th style={{ textAlign: 'right' }}>Aksi</th>
+                    <th className={styles.actionsHead}>Aksi</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {pageRows.map((row, index) => (
+                  {pageRows.map((row) => (
                     <tr
                       key={row.id}
-                      className={`${styles.row} ${index < 10 ? styles.rowCascade : ''}`}
-                      style={index < 10 ? { animationDelay: `${index * 25}ms` } : undefined}
+                      className={styles.row}
                       onClick={() => onOpenInspection(row.id)}
                       tabIndex={0}
                       onKeyDown={(e) => {
@@ -278,11 +277,11 @@ export function InspeksiPage({
                       <td>
                         <div className={styles.structName}>{row.structure}</div>
                         <div className={styles.structCat}>
-                          {row.category} · {row.inspector}
+                          {row.category}, oleh {row.inspector}
                         </div>
                       </td>
                       <td className="mono-num">{row.date}</td>
-                      <td style={{ fontWeight: 600 }}>{row.predicted_class}</td>
+                      <td className={styles.className}>{row.predicted_class}</td>
                       <td>
                         <SeverityBadge severity={row.severity} predictedClass={row.predicted_class} />
                       </td>
@@ -290,11 +289,8 @@ export function InspeksiPage({
                       <td>
                         <StatusBadge status={row.status} />
                       </td>
-                      <td
-                        style={{ textAlign: 'right', whiteSpace: 'nowrap' }}
-                        onClick={(e) => e.stopPropagation()}
-                      >
-                        <div style={{ display: 'inline-flex', gap: '6px' }}>
+                      <td className={styles.actionsCell} onClick={(e) => e.stopPropagation()}>
+                        <div className={styles.rowActions}>
                           <Button
                             size="sm"
                             variant="secondary"
@@ -304,8 +300,7 @@ export function InspeksiPage({
                           </Button>
                           <Button
                             size="sm"
-                            variant="ghost"
-                            style={{ color: 'var(--sev-kritis-text)' }}
+                            variant="linkDanger"
                             onClick={() => setDeletingItem(row)}
                           >
                             Hapus
@@ -333,7 +328,7 @@ export function InspeksiPage({
                   Sebelumnya
                 </Button>
                 <span className="mono-num">
-                  Hal {safePage} / {totalPages}
+                  Halaman {safePage} dari {totalPages}
                 </span>
                 <Button
                   size="sm"
@@ -360,22 +355,17 @@ export function InspeksiPage({
       <Modal
         open={Boolean(deletingItem)}
         onClose={() => setDeletingItem(null)}
-        title={`Hapus Inspeksi ${deletingItem?.id || ''}?`}
+        title={`Hapus inspeksi ${deletingItem?.id || ''}?`}
       >
-        <p style={{ fontSize: '13.5px', color: 'var(--text-secondary)', marginBottom: 'var(--space-5)' }}>
-          Data inspeksi <strong>{deletingItem?.structure}</strong> beserta foto yang tersimpan akan dihapus permanen dari database SQLite.
+        <p className={styles.confirmText}>
+          Data inspeksi <strong>{deletingItem?.structure}</strong> beserta fotonya akan dihapus permanen dari database. Tindakan ini tidak bisa dibatalkan.
         </p>
-        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 'var(--space-2)' }}>
-          <Button variant="ghost" onClick={() => setDeletingItem(null)}>
+        <div className="form-actions">
+          <Button variant="secondary" onClick={() => setDeletingItem(null)}>
             Batal
           </Button>
-          <Button
-            variant="primary"
-            disabled={busy}
-            style={{ backgroundColor: 'var(--sev-kritis)', borderColor: 'var(--sev-kritis)' }}
-            onClick={handleConfirmDelete}
-          >
-            {busy ? 'Menghapus...' : 'Ya, Hapus'}
+          <Button variant="danger" disabled={busy} onClick={handleConfirmDelete}>
+            {busy ? 'Menghapus' : 'Hapus inspeksi'}
           </Button>
         </div>
       </Modal>

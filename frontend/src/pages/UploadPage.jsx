@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { getImageUrl, predictCrackImage } from '../services/api';
 import { RecommendationPanel } from '../components/RecommendationPanel';
 import { Button } from '../components/ui/Button';
-import { Card, CardHeader } from '../components/ui/Card';
+import { Card } from '../components/ui/Card';
 import { IconUpload } from '../components/ui/Icons';
 import styles from './UploadPage.module.css';
 
@@ -34,7 +34,7 @@ export function UploadPage({ onOpenInspection, onDataChanged, onNotify }) {
     if (!file) return;
     if (!file.type.startsWith('image/')) {
       setDropState('error');
-      onNotify('error', 'Format file tidak didukung. Unggah gambar JPG/PNG.');
+      onNotify('error', 'Format file tidak didukung. Unggah gambar JPG atau PNG.');
       setTimeout(() => setDropState('idle'), 900);
       return;
     }
@@ -61,73 +61,56 @@ export function UploadPage({ onOpenInspection, onDataChanged, onNotify }) {
       setPrediction(result);
       onNotify(
         'success',
-        `Tersimpan (${result.id}): ${result.predicted_class} (${(result.confidence * 100).toFixed(1)}%)`
+        `Tersimpan sebagai ${result.id}: ${result.predicted_class}, ${(result.confidence * 100).toFixed(1)}%`
       );
     } catch (err) {
       setDropState('error');
       setStepIndex(-1);
       onNotify(
         'error',
-        `${err.message}. Pastikan backend berjalan di http://localhost:8000`
+        `${err.message}. Pastikan backend berjalan di http://localhost:8000.`
       );
       setTimeout(() => setDropState('idle'), 1200);
     }
   };
 
+  const statusText =
+    dropState === 'uploading'
+      ? `Memproses ${fileName}`
+      : dropState === 'done'
+        ? `${fileName} tersimpan sebagai ${prediction?.id}`
+        : 'Seret gambar ke sini, atau klik untuk memilih file';
+
   return (
     <div>
-      <div className={styles.header}>
-        <h1 className={styles.title}>Upload & Analisis Gambar Struktur</h1>
-        <p className={styles.subtitle}>
-          Unggah foto permukaan beton, dinding, atau jembatan untuk klasifikasi ResNet-18 dan simpan otomatis ke SQLite
-        </p>
+      <div className="page-head">
+        <div>
+          <h1 className="page-title">Unggah dan analisis</h1>
+          <p className="page-sub">
+            Unggah foto permukaan beton, dinding, jembatan, atau jalan. ResNet-18 mengklasifikasikan retakannya dan hasilnya langsung disimpan.
+          </p>
+        </div>
       </div>
 
       <Card>
-        <CardHeader
-          title="Unggah Citra Inspeksi"
-          subtitle="Terhubung ke FastAPI ResNet-18 + SQLite"
-        />
-
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
-            gap: 'var(--space-3)',
-            marginBottom: 'var(--space-4)',
-          }}
-        >
-          <label style={{ display: 'flex', flexDirection: 'column', gap: '6px', fontSize: '12.5px' }}>
-            <span style={{ color: 'var(--text-secondary)' }}>Lokasi / Nama Struktur</span>
+        <div className="form-grid" style={{ marginBottom: 'var(--space-5)' }}>
+          <label className="field">
+            <span className="field-label">Lokasi atau nama struktur</span>
             <input
               type="text"
-              placeholder="Misal: Jembatan Cisadane Pier 3"
+              className="input"
+              placeholder="Misalnya Jembatan Cisadane, pilar 3"
               value={structure}
               onChange={(e) => setStructure(e.target.value)}
-              style={{
-                height: '36px',
-                padding: '0 12px',
-                borderRadius: 'var(--radius-sm)',
-                border: '1px solid var(--border)',
-                backgroundColor: 'var(--surface-subtle)',
-                color: 'var(--text-primary)',
-              }}
             />
           </label>
 
-          <label style={{ display: 'flex', flexDirection: 'column', gap: '6px', fontSize: '12.5px' }}>
-            <span style={{ color: 'var(--text-secondary)' }}>Kategori Struktur</span>
+          <label className="field">
+            <span className="field-label">Kategori struktur</span>
             <select
+              className="input"
               value={category}
               onChange={(e) => setCategory(e.target.value)}
-              style={{
-                height: '36px',
-                padding: '0 12px',
-                borderRadius: 'var(--radius-sm)',
-                border: '1px solid var(--border)',
-                backgroundColor: 'var(--surface-subtle)',
-                color: 'var(--text-primary)',
-              }}
             >
               <option value="Beton">Beton</option>
               <option value="Jembatan">Jembatan</option>
@@ -168,19 +151,8 @@ export function UploadPage({ onOpenInspection, onDataChanged, onNotify }) {
             handleFile(file);
           }}
         >
-          <svg className={styles.borderSvg} aria-hidden="true">
-            <rect
-              x="1"
-              y="1"
-              width="calc(100% - 2px)"
-              height="calc(100% - 2px)"
-              rx="12"
-              className={styles.borderRect}
-            />
-          </svg>
-
           {dropState === 'uploading' && (
-            <div className={`${styles.scanOverlay} motion-disable-reduced`} aria-hidden="true">
+            <div className={styles.scanOverlay} aria-hidden="true">
               <div className={styles.scanLine} />
             </div>
           )}
@@ -194,55 +166,43 @@ export function UploadPage({ onOpenInspection, onDataChanged, onNotify }) {
           />
 
           <div className={styles.dropIcon}>
-            <IconUpload size={22} />
+            <IconUpload size={20} />
           </div>
 
-          <div className={styles.dropTitle}>
-            {dropState === 'uploading'
-              ? `Memproses ${fileName}...`
-              : dropState === 'done'
-                ? `Tersimpan (${prediction?.id}): ${fileName}`
-                : 'Seret & lepas gambar di sini, atau klik untuk memilih'}
-          </div>
-          <p className={styles.dropDesc}>
-            Gambar akan dikirim ke backend FastAPI, diprediksi oleh ResNet-18, dan disimpan ke SQLite.
-          </p>
+          <div className={styles.dropTitle}>{statusText}</div>
+          <p className={styles.dropDesc}>Format JPG atau PNG. Gambar dikirim ke backend FastAPI.</p>
         </div>
 
-        {/* Pipeline Stepper */}
-        <div className={styles.stepper} aria-label="Tahapan pipeline analisis">
+        <ol className={styles.stepper} aria-label="Tahapan analisis">
           {PIPELINE_STEPS.map((label, idx) => {
             const isDone = dropState === 'done' || (stepIndex > idx && dropState === 'uploading');
             const isActive = dropState === 'uploading' && stepIndex === idx;
 
             return (
-              <div
+              <li
                 key={label}
                 className={`${styles.step} ${isDone ? styles.stepDone : isActive ? styles.stepActive : ''}`}
+                aria-current={isActive ? 'step' : undefined}
               >
-                <div className={styles.stepTop}>
-                  <span className="mono-num">0{idx + 1}</span>
-                  {isActive && <span className={styles.spinner} aria-hidden="true" />}
-                  {isDone && (
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--sev-ringan)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                      <path d="M5 13 L10 18 L19 7" className={styles.checkPath} />
-                    </svg>
-                  )}
-                </div>
                 <span className={styles.stepName}>{label}</span>
-              </div>
+                {isActive && <span className={styles.spinner} aria-hidden="true" />}
+                {isDone && (
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="square" aria-hidden="true">
+                    <path d="M4 13 9 18 20 6" className={styles.checkPath} />
+                  </svg>
+                )}
+              </li>
             );
           })}
-        </div>
+        </ol>
 
-        {/* Real Prediction Result */}
         {prediction && (
-          <div className={styles.resultCard}>
-            <div className={styles.previewBox} style={{ position: 'relative' }}>
+          <div className={styles.result}>
+            <div className={styles.previewBox}>
               {previewUrl && (
                 <img
                   src={previewUrl}
-                  alt={`Preview ${prediction.filename}`}
+                  alt={`Pratinjau ${prediction.filename}`}
                   className={styles.previewImg}
                 />
               )}
@@ -250,14 +210,7 @@ export function UploadPage({ onOpenInspection, onDataChanged, onNotify }) {
                 <img
                   src={getImageUrl(prediction.overlay_url)}
                   alt="Garis tepi retakan"
-                  style={{
-                    position: 'absolute',
-                    inset: 0,
-                    width: '100%',
-                    height: '100%',
-                    objectFit: 'cover',
-                    pointerEvents: 'none',
-                  }}
+                  className={styles.previewOverlay}
                 />
               )}
             </div>
@@ -265,34 +218,32 @@ export function UploadPage({ onOpenInspection, onDataChanged, onNotify }) {
             <div className={styles.resultMain}>
               <div className={styles.resultHeader}>
                 <div>
-                  <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
-                    Hasil Klasifikasi ResNet-18 ({prediction.id})
-                  </div>
+                  <div className={styles.resultLabel}>Hasil klasifikasi untuk {prediction.id}</div>
                   <div className={styles.resultClass}>{prediction.predicted_class}</div>
                 </div>
-                <div className="mono-num" style={{ fontSize: '18px', fontWeight: 700, color: 'var(--accent-text)' }}>
+                <div className={`${styles.resultConf} mono-num`}>
                   {(prediction.confidence * 100).toFixed(2)}%
                 </div>
               </div>
 
-              <div className={styles.probList}>
-                {(prediction.predicted_class || '').toLowerCase().includes('tidak ada retakan') ? (
-                  <div
-                    style={{
-                      padding: 'var(--space-3)',
-                      borderRadius: 'var(--radius-sm)',
-                      border: '1px solid var(--sev-ringan-border)',
-                      backgroundColor: 'var(--sev-ringan-bg)',
-                      color: 'var(--sev-ringan-text)',
-                      fontSize: '12.5px',
-                      lineHeight: 1.5,
-                    }}
-                  >
-                    Permukaan terdeteksi <strong>mulus / utuh</strong> (tidak ditemukan celah retakan pada citra), sehingga skor 3 kelas retakan tidak diterapkan.
-                  </div>
-                ) : (
-                  Object.entries(prediction.probabilities || {}).map(([cls, prob]) => (
-                    <div key={cls} className={styles.probRow}>
+              {(prediction.predicted_class || '').toLowerCase().includes('tidak ada retakan') ? (
+                <div
+                  style={{
+                    padding: 'var(--space-3)',
+                    borderRadius: 'var(--radius-sm)',
+                    border: '1px solid var(--sev-ringan-border)',
+                    backgroundColor: 'var(--sev-ringan-bg)',
+                    color: 'var(--sev-ringan-text)',
+                    fontSize: '12.5px',
+                    lineHeight: 1.5,
+                  }}
+                >
+                  Permukaan terdeteksi <strong>mulus / utuh</strong> (tidak ditemukan celah retakan pada citra), sehingga skor 3 kelas retakan tidak diterapkan.
+                </div>
+              ) : (
+                <ul className={styles.probList}>
+                  {Object.entries(prediction.probabilities || {}).map(([cls, prob]) => (
+                    <li key={cls}>
                       <div className={styles.probTop}>
                         <span>{cls}</span>
                         <span className="mono-num">{(prob * 100).toFixed(2)}%</span>
@@ -303,29 +254,25 @@ export function UploadPage({ onOpenInspection, onDataChanged, onNotify }) {
                           style={{ width: `${Math.round(prob * 100)}%` }}
                         />
                       </div>
-                    </div>
-                  ))
-                )}
-              </div>
-            </div>
-          </div>
-        )}
+                    </li>
+                  ))}
+                </ul>
+              )}
 
-        {prediction?.id && (
-          <div className={styles.actions}>
-            <Button
-              variant="primary"
-              size="sm"
-              onClick={() => onOpenInspection(prediction.id)}
-            >
-              Buka {prediction.id} di Detail Inspeksi →
-            </Button>
+              {prediction.id && (
+                <div className={styles.actions}>
+                  <Button variant="primary" onClick={() => onOpenInspection(prediction.id)}>
+                    Buka detail inspeksi
+                  </Button>
+                </div>
+              )}
+            </div>
           </div>
         )}
       </Card>
 
       {prediction && (
-        <div style={{ marginTop: 'var(--space-4)' }}>
+        <div style={{ marginTop: 'var(--space-6)' }}>
           <RecommendationPanel
             confidence={prediction.confidence}
             severity={prediction.severity}

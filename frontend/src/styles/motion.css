@@ -1,145 +1,56 @@
-/* Motion Tokens & Corporate Precision Choreography */
+/* Gerak: hanya yang menjawab aksi pengguna atau menandai proses berjalan. */
 :root {
   --ease-standard: cubic-bezier(0.2, 0, 0, 1);
   --ease-enter: cubic-bezier(0.05, 0.7, 0.1, 1);
   --ease-exit: cubic-bezier(0.3, 0, 1, 1);
   --ease-sine: cubic-bezier(0.45, 0, 0.55, 1);
 
-  --dur-quick: 120ms;
-  --dur-standard: 250ms;
-  --dur-slow: 400ms;
+  --dur-quick: 100ms;
+  --dur-standard: 180ms;
+  --dur-slow: 320ms;
 }
 
-/* Primary & Secondary Entrances */
-@keyframes enterUp {
+/* Satu-satunya momen "masuk" di halaman: grafik tergambar saat data pertama muncul */
+@keyframes drawLine {
   from {
-    opacity: 0;
-    transform: translateY(14px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@keyframes pageEnter {
-  from {
-    opacity: 0;
-    transform: translateY(12px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@keyframes pageExit {
-  from {
-    opacity: 1;
-    transform: translateY(0);
-  }
-  to {
-    opacity: 0;
-    transform: translateY(-8px);
-  }
-}
-
-@keyframes badgeReveal {
-  from {
-    opacity: 0;
-    transform: translateY(4px) scale(0.96);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-}
-
-/* Ambient Motion */
-@keyframes livePulse {
-  0%,
-  100% {
-    opacity: 1;
-    transform: scale(1);
-  }
-  50% {
-    opacity: 0.45;
-    transform: scale(1.25);
-  }
-}
-
-/* Detection Scan Line (1.6s sine ease-in-out) */
-@keyframes scanSweep {
-  0% {
-    transform: translateY(0%);
-    opacity: 0.15;
-  }
-  15% {
-    opacity: 0.95;
-  }
-  85% {
-    opacity: 0.95;
-  }
-  100% {
-    transform: translateY(100%);
-    opacity: 0.15;
-  }
-}
-
-/* SVG Stroke Drawing */
-@keyframes drawStroke {
-  from {
-    stroke-dashoffset: var(--stroke-len, 300);
+    stroke-dashoffset: var(--stroke-len, 1200);
   }
   to {
     stroke-dashoffset: 0;
   }
 }
 
-/* Bar Growth */
 @keyframes growBarY {
   from {
     transform: scaleY(0);
-    opacity: 0.4;
   }
   to {
     transform: scaleY(1);
-    opacity: 1;
   }
 }
 
-/* Detection Box Reveal */
-@keyframes boxReveal {
+@keyframes growBarX {
   from {
-    opacity: 0;
-    transform: scale(0.98);
+    transform: scaleX(0);
   }
   to {
-    opacity: 1;
-    transform: scale(1);
+    transform: scaleX(1);
   }
 }
 
-/* Critical Crack Outline Pulse — exactly 2 cycles */
-@keyframes criticalPulse {
-  0%,
-  100% {
-    opacity: 1;
-    stroke-width: 2.5px;
-  }
-  50% {
-    opacity: 0.45;
-    stroke-width: 4.5px;
-  }
-}
-
-/* Skeleton Shimmer & Spinner (linear allowed) */
-@keyframes shimmer {
+/* Garis pindai saat analisis berjalan */
+@keyframes scanSweep {
   0% {
-    transform: translateX(-100%);
+    transform: translateY(0%);
+    opacity: 0.2;
+  }
+  15%,
+  85% {
+    opacity: 1;
   }
   100% {
-    transform: translateX(100%);
+    transform: translateY(100%);
+    opacity: 0.2;
   }
 }
 
@@ -152,27 +63,15 @@
   }
 }
 
-/* Feedback: Error Horizontal Shake ±8px */
-@keyframes errorShake {
-  0%,
+@keyframes shimmer {
+  0% {
+    transform: translateX(-100%);
+  }
   100% {
-    transform: translateX(0);
-  }
-  20% {
-    transform: translateX(-8px);
-  }
-  40% {
-    transform: translateX(8px);
-  }
-  60% {
-    transform: translateX(-6px);
-  }
-  80% {
-    transform: translateX(6px);
+    transform: translateX(100%);
   }
 }
 
-/* Feedback: Success Checkmark Draw */
 @keyframes checkDraw {
   from {
     stroke-dashoffset: 36;
@@ -182,14 +81,22 @@
   }
 }
 
-/* Dropzone Dashed Border Flow */
-@keyframes dashFlow {
-  to {
-    stroke-dashoffset: -24;
+@keyframes errorShake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  25% {
+    transform: translateX(-6px);
+  }
+  50% {
+    transform: translateX(6px);
+  }
+  75% {
+    transform: translateX(-3px);
   }
 }
 
-/* Modal / Drawer */
 @keyframes backdropFade {
   from {
     opacity: 0;
@@ -202,7 +109,7 @@
 @keyframes modalRise {
   from {
     opacity: 0;
-    transform: translateY(16px);
+    transform: translateY(8px);
   }
   to {
     opacity: 1;
@@ -210,19 +117,25 @@
   }
 }
 
-/* Reduced Motion Override */
+@keyframes toastIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after {
-    animation-duration: 90ms !important;
+    animation-duration: 1ms !important;
     animation-iteration-count: 1 !important;
     animation-delay: 0ms !important;
-    transition-duration: 90ms !important;
+    transition-duration: 1ms !important;
     transition-delay: 0ms !important;
-  }
-
-  .motion-disable-reduced {
-    animation: none !important;
   }
 }

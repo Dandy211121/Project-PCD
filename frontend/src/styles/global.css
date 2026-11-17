@@ -12,12 +12,10 @@ body {
   color: var(--text-primary);
   font-family: var(--font-sans);
   font-size: 14px;
-  line-height: 1.5;
+  line-height: 1.55;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  transition:
-    background-color var(--dur-standard) var(--ease-standard),
-    color var(--dur-standard) var(--ease-standard);
+  text-rendering: optimizeLegibility;
 }
 
 h1,
@@ -35,70 +33,121 @@ input,
 select,
 textarea {
   font-family: inherit;
+  font-size: inherit;
   color: inherit;
 }
 
-/* Visible Focus Ring for Accessibility */
+button {
+  border-radius: 0;
+}
+
+::selection {
+  background: var(--accent);
+  color: #fff;
+}
+
 :focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 
-/* Tabular Monospace Numbers */
+/* Angka sejajar tanpa font monospace */
 .mono-num {
-  font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
+  font-feature-settings: 'tnum' 1;
 }
 
-/* Responsive 12-Column Grid */
+/* Grid 12 kolom */
 .grid-12 {
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));
-  gap: var(--space-4);
+  gap: var(--space-6);
 }
 
-.col-span-3 {
-  grid-column: span 3;
-}
-.col-span-4 {
-  grid-column: span 4;
-}
-.col-span-5 {
-  grid-column: span 5;
-}
-.col-span-6 {
-  grid-column: span 6;
-}
-.col-span-7 {
-  grid-column: span 7;
-}
-.col-span-8 {
-  grid-column: span 8;
-}
-.col-span-12 {
-  grid-column: span 12;
-}
+.col-span-3 { grid-column: span 3; }
+.col-span-4 { grid-column: span 4; }
+.col-span-5 { grid-column: span 5; }
+.col-span-6 { grid-column: span 6; }
+.col-span-7 { grid-column: span 7; }
+.col-span-8 { grid-column: span 8; }
+.col-span-12 { grid-column: span 12; }
 
 @media (max-width: 1120px) {
-  .col-span-3 {
-    grid-column: span 6;
-  }
+  .col-span-3 { grid-column: span 6; }
   .col-span-4,
   .col-span-5,
   .col-span-7,
-  .col-span-8 {
-    grid-column: span 12;
-  }
+  .col-span-8 { grid-column: span 12; }
 }
 
 @media (max-width: 680px) {
   .col-span-3,
-  .col-span-6 {
-    grid-column: span 12;
-  }
+  .col-span-6 { grid-column: span 12; }
 }
 
-/* Screen reader only */
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+/* Formulir bersama */
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+}
+
+.field-label {
+  color: var(--text-secondary);
+  font-weight: 500;
+}
+
+.input {
+  width: 100%;
+  height: 38px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background-color: var(--surface);
+  color: var(--text-primary);
+  transition: border-color var(--dur-quick) var(--ease-standard);
+}
+
+textarea.input {
+  height: auto;
+  padding: 10px var(--space-3);
+  resize: vertical;
+  line-height: 1.5;
+}
+
+.input::placeholder {
+  color: var(--text-muted);
+}
+
+.input:hover {
+  border-color: var(--text-muted);
+}
+
+.input:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: var(--space-4);
+}
+
+.form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
 .sr-only {
   position: absolute;
   width: 1px;
@@ -109,4 +158,40 @@ textarea {
   clip: rect(0, 0, 0, 0);
   white-space: nowrap;
   border: 0;
+}
+
+/* Judul halaman: dipakai semua halaman agar konsisten */
+.page-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+  margin-bottom: var(--space-8);
+}
+
+.page-title {
+  font-size: 26px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+
+.page-sub {
+  margin-top: 6px;
+  color: var(--text-secondary);
+  font-size: 14px;
+  max-width: 62ch;
+}
+
+.stack-sm {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.stack-md {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
 }

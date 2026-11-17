@@ -1,52 +1,54 @@
 .backdrop {
   position: fixed;
   inset: 0;
-  background-color: var(--backdrop);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: var(--space-4);
   z-index: var(--z-modal);
-  animation: backdropFade 200ms var(--ease-standard) forwards;
+  display: grid;
+  place-items: center;
+  padding: var(--space-4);
+  background-color: var(--backdrop);
+  animation: backdropFade 140ms var(--ease-standard);
 }
 
 .dialog {
   width: 100%;
-  max-width: 480px;
+  max-width: 520px;
+  max-height: calc(100vh - 48px);
+  overflow-y: auto;
   background-color: var(--surface);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-md);
-  box-shadow: var(--shadow-lg);
+  border: 1px solid var(--text-primary);
+  border-radius: 0;
   padding: var(--space-6);
-  animation: modalRise 300ms var(--ease-enter) forwards;
+  box-shadow: 8px 8px 0 rgba(27, 30, 39, 0.12);
+  animation: modalRise 180ms var(--ease-enter);
 }
 
 .header {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
-  margin-bottom: var(--space-4);
+  gap: var(--space-4);
+  margin-bottom: var(--space-5);
 }
 
 .title {
-  font-size: 16px;
+  font-size: 17px;
   font-weight: 600;
+  letter-spacing: -0.01em;
 }
 
 .closeBtn {
-  background: transparent;
-  border: 1px solid transparent;
-  color: var(--text-secondary);
   width: 30px;
   height: 30px;
-  border-radius: var(--radius-sm);
+  margin: -4px -6px 0 0;
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 22px;
+  line-height: 1;
   cursor: pointer;
-  display: grid;
-  place-items: center;
-  font-size: 18px;
 }
 
 .closeBtn:hover {
-  background-color: var(--surface-hover);
+  background-color: var(--surface-subtle);
   color: var(--text-primary);
 }

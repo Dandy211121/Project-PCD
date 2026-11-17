@@ -1,92 +1,44 @@
 import React, { useMemo, useState } from 'react';
 import { SEVERITY_META } from '../data/mockData';
-import { useCountUp } from '../hooks/useCountUp';
 import { getImageUrl } from '../services/api';
 import { SeverityBadge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
 import { Card, CardHeader } from '../components/ui/Card';
 import { EmptyState } from '../components/ui/EmptyState';
-import { IconSeverity } from '../components/ui/Icons';
 import styles from './OverviewPage.module.css';
 
-function Sparkline({ data, color }) {
-  const hasRealVariation = data.length >= 2 && data.some((v) => v > 0);
-  const pts = useMemo(() => {
-    const safe = data.length >= 2 ? data : [0, 0];
-    const min = Math.min(...safe);
-    const max = Math.max(...safe);
-    const span = max - min || 1;
-    return safe
-      .map((val, i) => {
-        const x = (i / (safe.length - 1)) * 88;
-        const y = 26 - ((val - min) / span) * 20;
-        return `${x.toFixed(1)},${y.toFixed(1)}`;
-      })
-      .join(' ');
-  }, [data]);
-
-  if (!hasRealVariation) return null;
-
+function Kpi({ label, value, unit = '', note, tone }) {
   return (
-    <svg width="88" height="30" viewBox="0 0 88 30" fill="none" aria-hidden="true">
-      <polyline
-        points={pts}
-        stroke={color}
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        className={styles.sparklinePath}
-      />
-    </svg>
-  );
-}
-
-function KpiCard({ label, targetValue, decimals = 0, unit = '', badgeText, subtitle, sparkData, index }) {
-  const { value, done } = useCountUp(targetValue, 680, decimals);
-
-  return (
-    <Card
-      className={`${styles.kpiCard} col-span-3`}
-      style={{ animationDelay: `${index * 60}ms` }}
-    >
-      <div className={styles.kpiTop}>
-        <span className={styles.kpiLabel}>{label}</span>
-        {badgeText && (
-          <span
-            className={`${styles.deltaBadge} ${styles.deltaGood} ${done ? styles.deltaVisible : ''} mono-num`}
-          >
-            {badgeText}
-          </span>
-        )}
+    <div className={styles.kpi}>
+      <span className={styles.kpiLabel}>{label}</span>
+      <div className={styles.kpiValueRow}>
+        <span
+          className={`${styles.kpiValue} mono-num`}
+          style={tone ? { color: tone } : undefined}
+        >
+          {value}
+        </span>
+        {unit && <span className={styles.kpiUnit}>{unit}</span>}
       </div>
-
-      <div className={styles.kpiMiddle}>
-        <div>
-          <span className={`${styles.kpiValue} mono-num`}>
-            {decimals > 0 ? value.toFixed(decimals) : value}
-          </span>
-          {unit && <span className={styles.kpiUnit}>{unit}</span>}
-        </div>
-        <Sparkline data={sparkData} color="var(--accent)" />
-      </div>
-
-      <span className={styles.kpiSub}>{subtitle}</span>
-    </Card>
+      <span className={styles.kpiNote}>{note}</span>
+    </div>
   );
 }
 
 export function OverviewPage({ overview, onOpenInspection, onGoUpload }) {
   const [hoverPoint, setHoverPoint] = useState(null);
-  const [hoverDonut, setHoverDonut] = useState(null);
 
   const totalInspections = overview?.total_inspections ?? 0;
   const criticalCount = overview?.critical_count ?? 0;
   const reviewedCount = overview?.reviewed_count ?? 0;
   const avgConfidencePct = overview?.avg_confidence
-    ? Number((overview.avg_confidence * 100).toFixed(1))
-    : 0;
+    ? (overview.avg_confidence * 100).toFixed(1)
+    : '0';
 
-  const series = overview?.trend?.length ? overview.trend : [];
+  const series = useMemo(
+    () => (overview?.trend?.length ? overview.trend : []),
+    [overview]
+  );
   const severityDist = overview?.severity_distribution || [
     { key: 'ringan', count: 0, percent: 0 },
     { key: 'sedang', count: 0, percent: 0 },
@@ -96,397 +48,354 @@ export function OverviewPage({ overview, onOpenInspection, onGoUpload }) {
   const classDist = overview?.class_distribution || [];
   const urgentItems = overview?.urgent || [];
 
-  const chartGeometry = useMemo(() => {
-    const w = 520;
-    const h = 190;
-    const padX = 28;
-    const padY = 18;
+  const chart = useMemo(() => {
     if (!series.length) return null;
+    const w = 560;
+    const h = 220;
+    const padL = 32;
+    const padR = 12;
+    const padT = 14;
+    const padB = 28;
 
-    const maxVal = Math.max(...series.map((d) => d.value), 1) * 1.15;
+    const rawMax = Math.max(...series.map((d) => d.value), 1);
+    // pembulatan ke atas agar garis bantu jatuh di angka bulat
+    const niceMax = rawMax <= 4 ? 4 : Math.ceil(rawMax / 4) * 4;
+    const ticks = [0, 0.25, 0.5, 0.75, 1].map((r) => Math.round(niceMax * r));
+
     const coords = series.map((d, i) => {
       const x =
         series.length === 1
-          ? w / 2
-          : padX + (i / (series.length - 1)) * (w - padX * 2);
-      const y = h - padY - (d.value / maxVal) * (h - padY * 2);
+          ? (padL + w - padR) / 2
+          : padL + (i / (series.length - 1)) * (w - padL - padR);
+      const y = h - padB - (d.value / niceMax) * (h - padT - padB);
       return { ...d, x, y };
     });
 
-    const lineD = coords
+    const line = coords
       .map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`)
       .join(' ');
-    const areaD = `${lineD} L ${coords[coords.length - 1].x.toFixed(1)} ${h - padY} L ${coords[0].x.toFixed(1)} ${h - padY} Z`;
 
-    return { w, h, padY, coords, lineD, areaD };
+    return { w, h, padL, padR, padT, padB, niceMax, ticks, coords, line };
   }, [series]);
 
-  const donutSegments = useMemo(() => {
-    const radius = 58;
-    const circumference = 2 * Math.PI * radius;
-    const result = [];
-    let accOffset = 0;
-    for (const seg of severityDist) {
-      const len = (seg.percent / 100) * circumference;
-      result.push({
-        ...seg,
-        label: SEVERITY_META[seg.key]?.label || seg.key,
-        radius,
-        circumference,
-        dashArray: `${len} ${circumference - len}`,
-        dashOffset: -accOffset,
-        color: SEVERITY_META[seg.key]?.colorVar || 'var(--accent)',
-      });
-      accOffset += len;
-    }
-    return result;
-  }, [severityDist]);
-
   const maxBarCount = Math.max(...classDist.map((b) => b.count), 1);
+  // Beri label sumbu pada setiap titik hanya jika datanya sedikit
+  const labelEvery = series.length > 10 ? Math.ceil(series.length / 8) : 1;
 
   return (
     <div>
-      <div className={styles.pageHeader}>
+      <div className="page-head">
         <div>
-          <h1 className={styles.pageTitle}>Overview Analisis Retakan</h1>
-          <p className={styles.pageSubtitle}>
-            Ringkasan real-time dari database SQLite & klasifikasi ResNet-18
+          <h1 className="page-title">Ringkasan inspeksi</h1>
+          <p className="page-sub">
+            Hasil klasifikasi ResNet-18 yang tersimpan di database, dari yang terbaru.
           </p>
         </div>
-        <Button variant="primary" className={styles.headerCta} onClick={onGoUpload}>
-          + Unggah Foto Struktur
+        <Button variant="primary" onClick={onGoUpload}>
+          Unggah foto struktur
         </Button>
       </div>
 
-      {/* 4 KPI Cards */}
-      <div className="grid-12" style={{ marginBottom: 'var(--space-4)' }}>
-        <KpiCard
-          index={0}
-          label="Total Inspeksi"
-          targetValue={totalInspections}
-          badgeText="SQLite Live"
-          subtitle="Total gambar tersimpan"
-          sparkData={series.map((s) => s.value)}
+      <div className={styles.kpiStrip}>
+        <Kpi
+          label="Total inspeksi"
+          value={totalInspections}
+          note="Gambar tersimpan"
         />
-        <KpiCard
-          index={1}
-          label="Retakan Kritis"
-          targetValue={criticalCount}
-          subtitle="Prioritas tindak lanjut"
-          sparkData={[0, criticalCount]}
+        <Kpi
+          label="Retakan kritis"
+          value={criticalCount}
+          note="Perlu tindak lanjut"
+          tone={criticalCount > 0 ? 'var(--sev-kritis)' : undefined}
         />
-        <KpiCard
-          index={2}
-          label="Rata-rata Confidence"
-          targetValue={avgConfidencePct}
-          decimals={1}
+        <Kpi
+          label="Rata-rata confidence"
+          value={avgConfidencePct}
           unit="%"
-          subtitle="Skor keyakinan ResNet-18"
-          sparkData={[0, avgConfidencePct]}
+          note="Keyakinan model"
         />
-        <KpiCard
-          index={3}
-          label="Sudah Ditinjau"
-          targetValue={reviewedCount}
-          subtitle={`Dari ${totalInspections} inspeksi`}
-          sparkData={[0, reviewedCount]}
+        <Kpi
+          label="Sudah ditinjau"
+          value={reviewedCount}
+          unit={totalInspections ? `dari ${totalInspections}` : ''}
+          note="Status ditinjau atau selesai"
         />
       </div>
 
       {totalInspections === 0 ? (
-        <Card className={styles.onboardingCard}>
+        <Card className={styles.onboarding}>
           <CardHeader
-            title="Mulai Inspeksi Pertama Anda"
-            subtitle="Database SQLite masih kosong. Grafik tren, distribusi keparahan, dan riwayat temuan akan terisi otomatis setelah gambar pertama dianalisis."
+            title="Belum ada inspeksi"
+            subtitle="Grafik dan riwayat temuan terisi otomatis setelah foto pertama dianalisis."
             action={
               <Button variant="primary" size="sm" onClick={onGoUpload}>
-                Unggah Gambar Pertama →
+                Unggah foto pertama
               </Button>
             }
           />
-          <div className={styles.onboardingSteps}>
-            <div className={styles.onboardingStep}>
-              <div className={`${styles.onboardingNum} mono-num`}>01</div>
-              <div className={styles.onboardingTitle}>Unggah Citra Struktur</div>
-              <p className={styles.onboardingDesc}>
-                Pilih foto beton, jembatan, dinding, atau jalan yang ingin diperiksa.
-              </p>
-            </div>
-            <div className={styles.onboardingStep}>
-              <div className={`${styles.onboardingNum} mono-num`}>02</div>
-              <div className={styles.onboardingTitle}>Klasifikasi & Garis Tepi PCD</div>
-              <p className={styles.onboardingDesc}>
-                ResNet-18 mengklasifikasikan tingkat retakan sekaligus menandai garis tepinya.
-              </p>
-            </div>
-            <div className={styles.onboardingStep}>
-              <div className={`${styles.onboardingNum} mono-num`}>03</div>
-              <div className={styles.onboardingTitle}>Rekomendasi & Simpan</div>
-              <p className={styles.onboardingDesc}>
-                Dapatkan saran tindakan teknis sesuai persentase dan kelola datanya di SQLite.
-              </p>
-            </div>
-          </div>
+          <ol className={styles.steps}>
+            <li>
+              <span className={styles.stepNum}>1</span>
+              <div>
+                <h3 className={styles.stepTitle}>Unggah foto struktur</h3>
+                <p className={styles.stepDesc}>
+                  Pilih foto beton, jembatan, dinding, atau jalan yang ingin diperiksa.
+                </p>
+              </div>
+            </li>
+            <li>
+              <span className={styles.stepNum}>2</span>
+              <div>
+                <h3 className={styles.stepTitle}>Klasifikasi dan garis tepi</h3>
+                <p className={styles.stepDesc}>
+                  ResNet-18 menentukan jenis retakan, lalu garis tepinya ditandai di foto.
+                </p>
+              </div>
+            </li>
+            <li>
+              <span className={styles.stepNum}>3</span>
+              <div>
+                <h3 className={styles.stepTitle}>Baca rekomendasi, lalu simpan</h3>
+                <p className={styles.stepDesc}>
+                  Saran tindakan teknis muncul sesuai tingkat keparahan dan confidence.
+                </p>
+              </div>
+            </li>
+          </ol>
         </Card>
       ) : (
-        <>
-          {/* Row 2: Area Chart & Donut Chart */}
-      <div className="grid-12" style={{ marginBottom: 'var(--space-4)' }}>
-        <Card className="col-span-7">
-          <CardHeader
-            title="Tren Inspeksi Harian"
-            subtitle="Jumlah gambar struktur yang dianalisis per tanggal"
-          />
-          {!chartGeometry ? (
-            <EmptyState
-              title="Belum ada data tren"
-              description="Unggah gambar pertama Anda di menu Upload & Analisis untuk mulai merekam tren."
-              action={
-                <Button size="sm" variant="primary" onClick={onGoUpload}>
-                  Unggah Gambar
-                </Button>
-              }
-            />
-          ) : (
-            <div className={styles.chartWrap}>
-              <svg
-                viewBox={`0 0 ${chartGeometry.w} ${chartGeometry.h}`}
-                className={styles.areaSvg}
-                role="img"
-                aria-label="Grafik area tren inspeksi harian"
-              >
-                <defs>
-                  <linearGradient id="areaGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="var(--accent)" stopOpacity="0.32" />
-                    <stop offset="100%" stopColor="var(--accent)" stopOpacity="0.02" />
-                  </linearGradient>
-                </defs>
-
-                {[0.25, 0.5, 0.75].map((ratio) => {
-                  const y = chartGeometry.padY + ratio * (chartGeometry.h - chartGeometry.padY * 2);
-                  return (
-                    <line
-                      key={ratio}
-                      x1="16"
-                      y1={y}
-                      x2={chartGeometry.w - 16}
-                      y2={y}
-                      stroke="var(--border)"
-                      strokeDasharray="3 4"
-                    />
-                  );
-                })}
-
-                <path d={chartGeometry.areaD} fill="url(#areaGrad)" className={styles.areaFill} />
-                <path
-                  d={chartGeometry.lineD}
-                  fill="none"
-                  stroke="var(--accent)"
-                  strokeWidth="2.5"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  className={styles.areaLine}
+        <div className={styles.sections}>
+          <div className="grid-12">
+            <Card className="col-span-7">
+              <CardHeader
+                title="Inspeksi per hari"
+                subtitle="Jumlah foto yang dianalisis pada tiap tanggal"
+              />
+              {!chart ? (
+                <EmptyState
+                  title="Belum ada data tren"
+                  description="Tren terbentuk setelah ada inspeksi pada lebih dari satu tanggal."
                 />
+              ) : (
+                <div className={styles.chartWrap}>
+                  <svg
+                    viewBox={`0 0 ${chart.w} ${chart.h}`}
+                    className={styles.chartSvg}
+                    role="img"
+                    aria-label="Grafik garis jumlah inspeksi per hari"
+                  >
+                    {chart.ticks.map((t) => {
+                      const y =
+                        chart.h -
+                        chart.padB -
+                        (t / chart.niceMax) * (chart.h - chart.padT - chart.padB);
+                      return (
+                        <g key={t}>
+                          <line
+                            x1={chart.padL}
+                            x2={chart.w - chart.padR}
+                            y1={y}
+                            y2={y}
+                            stroke={t === 0 ? 'var(--border-strong)' : 'var(--border)'}
+                          />
+                          <text
+                            x={chart.padL - 8}
+                            y={y + 4}
+                            textAnchor="end"
+                            fontSize="11"
+                            fill="var(--text-muted)"
+                          >
+                            {t}
+                          </text>
+                        </g>
+                      );
+                    })}
 
-                {chartGeometry.coords.map((pt) => (
-                  <g key={pt.label}>
-                    <circle
-                      cx={pt.x}
-                      cy={pt.y}
-                      r={hoverPoint?.label === pt.label ? 5.5 : 4}
-                      fill="var(--surface)"
+                    <path
+                      d={chart.line}
+                      pathLength="1"
+                      fill="none"
                       stroke="var(--accent)"
-                      strokeWidth="2.2"
-                      style={{ cursor: 'pointer' }}
-                      onMouseEnter={() => setHoverPoint(pt)}
-                      onMouseLeave={() => setHoverPoint(null)}
+                      strokeWidth="2"
+                      strokeLinejoin="miter"
+                      className={styles.chartLine}
                     />
-                    <text
-                      x={pt.x}
-                      y={chartGeometry.h - 2}
-                      textAnchor="middle"
-                      fontSize="10.5"
-                      fill="var(--text-muted)"
-                    >
-                      {pt.label}
-                    </text>
-                  </g>
-                ))}
-              </svg>
 
-              {hoverPoint && (
-                <div className={styles.chartTooltip}>
-                  <span style={{ color: 'var(--text-muted)' }}>{hoverPoint.label}: </span>
-                  <strong className="mono-num">{hoverPoint.value} inspeksi</strong>
+                    {chart.coords.map((pt, i) => {
+                      const active = hoverPoint?.label === pt.label;
+                      const size = active ? 9 : 7;
+                      return (
+                        <g key={pt.label}>
+                          <rect
+                            x={pt.x - size / 2}
+                            y={pt.y - size / 2}
+                            width={size}
+                            height={size}
+                            fill={active ? 'var(--accent)' : 'var(--surface)'}
+                            stroke="var(--accent)"
+                            strokeWidth="2"
+                          />
+                          {/* area sentuh lebih besar dari penanda */}
+                          <rect
+                            x={pt.x - 14}
+                            y={chart.padT}
+                            width="28"
+                            height={chart.h - chart.padT - chart.padB}
+                            fill="transparent"
+                            style={{ cursor: 'crosshair' }}
+                            onMouseEnter={() => setHoverPoint(pt)}
+                            onMouseLeave={() => setHoverPoint(null)}
+                          >
+                            <title>{`${pt.label}: ${pt.value} inspeksi`}</title>
+                          </rect>
+                          {i % labelEvery === 0 && (
+                            <text
+                              x={pt.x}
+                              y={chart.h - 8}
+                              textAnchor="middle"
+                              fontSize="11"
+                              fill="var(--text-muted)"
+                            >
+                              {pt.label}
+                            </text>
+                          )}
+                        </g>
+                      );
+                    })}
+                  </svg>
+
+                  {hoverPoint && (
+                    <div className={styles.chartTooltip}>
+                      {hoverPoint.label}: <strong className="mono-num">{hoverPoint.value}</strong>{' '}
+                      inspeksi
+                    </div>
+                  )}
                 </div>
               )}
-            </div>
-          )}
-        </Card>
+            </Card>
 
-        <Card className="col-span-5">
-          <CardHeader
-            title="Distribusi Keparahan"
-            subtitle="Proporsi hasil deteksi tersimpan"
-          />
-          <div className={styles.donutLayout}>
-            <div className={styles.donutSvgWrap}>
-              <svg
-                width="168"
-                height="168"
-                viewBox="0 0 168 168"
+            <Card className="col-span-5">
+              <CardHeader
+                title="Tingkat keparahan"
+                subtitle="Proporsi dari seluruh hasil deteksi"
+              />
+              <div
+                className={styles.stackBar}
                 role="img"
-                aria-label="Grafik donat distribusi tingkat keparahan"
+                aria-label="Proporsi tingkat keparahan"
               >
-                <circle
-                  cx="84"
-                  cy="84"
-                  r="58"
-                  fill="none"
-                  stroke="var(--surface-subtle)"
-                  strokeWidth="22"
-                />
-                <g transform="rotate(-90 84 84)">
-                  {donutSegments.map((seg) => (
-                    <circle
+                {severityDist
+                  .filter((seg) => seg.percent > 0)
+                  .map((seg) => (
+                    <span
                       key={seg.key}
-                      cx="84"
-                      cy="84"
-                      r={seg.radius}
-                      fill="none"
-                      stroke={seg.color}
-                      strokeWidth="22"
-                      strokeDasharray={seg.dashArray}
-                      strokeDashoffset={seg.dashOffset}
-                      className={styles.donutSegment}
-                      onMouseEnter={() => setHoverDonut(seg)}
-                      onMouseLeave={() => setHoverDonut(null)}
+                      className={styles.stackSeg}
+                      style={{
+                        width: `${seg.percent}%`,
+                        backgroundColor: SEVERITY_META[seg.key]?.colorVar,
+                      }}
+                      title={`${SEVERITY_META[seg.key]?.label}: ${seg.count} (${seg.percent}%)`}
                     />
                   ))}
-                </g>
-              </svg>
-              <div className={styles.donutCenter}>
-                <span className={`${styles.donutTotal} mono-num`}>
-                  {hoverDonut ? hoverDonut.count : totalInspections}
-                </span>
-                <span className={styles.donutCaption}>
-                  {hoverDonut ? hoverDonut.label : 'Total Data'}
-                </span>
               </div>
-            </div>
 
-            <div className={styles.legend}>
-              {donutSegments.map((seg) => (
-                <div key={seg.key} className={styles.legendRow}>
-                  <span className={styles.legendLeft}>
-                    <span
-                      className={styles.legendDot}
-                      style={{ backgroundColor: seg.color }}
-                    />
-                    <IconSeverity severity={seg.key} size={13} />
-                    <span>{seg.label}</span>
-                  </span>
-                  <span className="mono-num" style={{ fontWeight: 600 }}>
-                    {seg.count}{' '}
-                    <span style={{ color: 'var(--text-muted)', fontWeight: 400 }}>
-                      ({seg.percent}%)
-                    </span>
-                  </span>
-                </div>
-              ))}
-            </div>
+              <table className={styles.sevTable}>
+                <tbody>
+                  {severityDist.map((seg) => (
+                    <tr key={seg.key}>
+                      <td>
+                        <SeverityBadge severity={seg.key} />
+                      </td>
+                      <td className="mono-num">{seg.count}</td>
+                      <td className={`${styles.pct} mono-num`}>{seg.percent}%</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </Card>
           </div>
-        </Card>
-      </div>
 
-      {/* Row 3: Class Bar Chart & Urgent Actions */}
-      <div className="grid-12">
-        <Card className="col-span-6">
-          <CardHeader
-            title="Distribusi Kelas ResNet-18"
-            subtitle="Jumlah prediksi per kelas hasil clustering"
-          />
-          {!classDist.length ? (
-            <EmptyState
-              title="Belum ada klasifikasi"
-              description="Distribusi kelas akan terisi otomatis setelah Anda mengunggah gambar."
-            />
-          ) : (
-            <div
-              className={styles.barsGrid}
-              style={{ gridTemplateColumns: `repeat(${classDist.length}, minmax(0, 1fr))` }}
-              role="img"
-              aria-label="Grafik batang distribusi kelas ResNet-18"
-            >
-              {classDist.map((item, idx) => {
-                const heightPct = Math.round((item.count / maxBarCount) * 100);
-                return (
-                  <div key={item.type} className={styles.barCol}>
-                    <span className={`${styles.barCount} mono-num`}>{item.count}</span>
-                    <div className={styles.barTrack}>
-                      <div
-                        className={styles.barFill}
-                        style={{
-                          height: `${heightPct}%`,
-                          animationDelay: `${idx * 40}ms`,
-                        }}
-                        title={`${item.type}: ${item.count}`}
-                      />
-                    </div>
-                    <span className={styles.barLabel} title={item.type}>
-                      {item.type}
-                    </span>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </Card>
-
-        <Card className="col-span-6">
-          <CardHeader
-            title="Perlu Tindakan Segera"
-            subtitle="Inspeksi terbaru berdasarkan prioritas keparahan"
-          />
-          {!urgentItems.length ? (
-            <EmptyState
-              title="Belum ada temuan"
-              description="Hasil upload gambar akan muncul di sini beserta thumbnail aslinya."
-            />
-          ) : (
-            <div className={styles.urgentList}>
-              {urgentItems.map((item) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  className={styles.urgentItem}
-                  onClick={() => onOpenInspection(item.id)}
+          <div className="grid-12">
+            <Card className={`col-span-6 ${styles.fillCard}`}>
+              <CardHeader
+                title="Jenis retakan"
+                subtitle="Jumlah prediksi untuk setiap kelas"
+              />
+              {!classDist.length ? (
+                <EmptyState
+                  title="Belum ada klasifikasi"
+                  description="Distribusi kelas terisi setelah foto dianalisis."
+                />
+              ) : (
+                <div
+                  className={styles.bars}
+                  style={{ gridTemplateColumns: `repeat(${classDist.length}, minmax(0, 1fr))` }}
+                  role="img"
+                  aria-label="Grafik batang jumlah prediksi per kelas"
                 >
-                  <div className={styles.thumb}>
-                    <img
-                      src={getImageUrl(item.image_url)}
-                      alt={item.structure}
-                      style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                    />
-                  </div>
-                  <div className={styles.urgentInfo}>
-                    <div className={styles.urgentLoc}>{item.structure}</div>
-                    <div className={styles.urgentMeta}>
-                      {item.predicted_class} ·{' '}
-                      <span className="mono-num">
-                        {(item.confidence * 100).toFixed(1)}%
-                      </span>{' '}
-                      · <span className="mono-num">{item.date}</span>
+                  {classDist.map((item, idx) => (
+                    <div key={item.type} className={styles.barCol}>
+                      <span className={`${styles.barCount} mono-num`}>{item.count}</span>
+                      <div className={styles.barTrack}>
+                        <div
+                          className={styles.barFill}
+                          style={{
+                            height: `${Math.max(2, Math.round((item.count / maxBarCount) * 100))}%`,
+                            animationDelay: `${idx * 50}ms`,
+                          }}
+                          title={`${item.type}: ${item.count}`}
+                        />
+                      </div>
+                      <span className={styles.barLabel} title={item.type}>
+                        {item.type}
+                      </span>
                     </div>
-                  </div>
-                  <SeverityBadge severity={item.severity} predictedClass={item.predicted_class} />
-                </button>
-              ))}
-            </div>
-          )}
-        </Card>
-      </div>
-        </>
+                  ))}
+                </div>
+              )}
+            </Card>
+
+            <Card className="col-span-6">
+              <CardHeader
+                title="Perlu tindakan segera"
+                subtitle="Temuan terbaru dengan keparahan tertinggi"
+              />
+              {!urgentItems.length ? (
+                <EmptyState
+                  title="Belum ada temuan"
+                  description="Hasil unggahan akan muncul di sini beserta fotonya."
+                />
+              ) : (
+                <ul className={styles.urgentList}>
+                  {urgentItems.map((item) => (
+                    <li key={item.id}>
+                      <button
+                        type="button"
+                        className={styles.urgentItem}
+                        onClick={() => onOpenInspection(item.id)}
+                      >
+                        <span className={styles.thumb}>
+                          <img src={getImageUrl(item.image_url)} alt="" />
+                        </span>
+                        <span className={styles.urgentInfo}>
+                          <span className={styles.urgentLoc}>{item.structure}</span>
+                          <span className={styles.urgentMeta}>
+                            <span>{item.predicted_class}</span>
+                            <span className="mono-num">
+                              {(item.confidence * 100).toFixed(1)}%
+                            </span>
+                            <span className="mono-num">{item.date}</span>
+                          </span>
+                        </span>
+                        <SeverityBadge severity={item.severity} predictedClass={item.predicted_class} />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </Card>
+          </div>
+        </div>
       )}
     </div>
   );

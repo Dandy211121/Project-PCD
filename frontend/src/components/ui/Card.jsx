@@ -23,11 +23,11 @@ export function Card({
 export function CardHeader({ title, subtitle, action }) {
   return (
     <div className={styles.header}>
-      <div>
+      <div className={styles.headerText}>
         <h2 className={styles.title}>{title}</h2>
         {subtitle && <p className={styles.subtitle}>{subtitle}</p>}
       </div>
-      {action && <div>{action}</div>}
+      {action && <div className={styles.action}>{action}</div>}
     </div>
   );
 }

@@ -14,7 +14,6 @@ import {
 } from './services/api';
 
 export default function App() {
-  const [theme, setTheme] = useState('dark');
   const [activePage, setActivePage] = useState('overview');
   const [selectedInspectionId, setSelectedInspectionId] = useState(null);
   const [searchQuery, setSearchQuery] = useState('');
@@ -25,10 +24,6 @@ export default function App() {
   const [overview, setOverview] = useState(null);
   const [inspections, setInspections] = useState([]);
   const [loadingData, setLoadingData] = useState(true);
-
-  useEffect(() => {
-    document.documentElement.setAttribute('data-theme', theme);
-  }, [theme]);
 
   const refreshData = useCallback(async () => {
     try {
@@ -83,10 +78,6 @@ export default function App() {
   const openInspection = useCallback((id) => {
     setSelectedInspectionId(id);
     setActivePage('detail');
-  }, []);
-
-  const toggleTheme = useCallback(() => {
-    setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
   }, []);
 
   const selectedInspection = useMemo(
@@ -147,11 +138,7 @@ export default function App() {
         );
       case 'pengaturan':
         return (
-          <PengaturanPage
-            theme={theme}
-            onToggleTheme={toggleTheme}
-            onNotify={notify}
-          />
+          <PengaturanPage onNotify={notify} />
         );
       default:
         return (
@@ -178,8 +165,6 @@ export default function App() {
         }}
         dateRange={dateRange}
         onDateRangeChange={setDateRange}
-        theme={theme}
-        onToggleTheme={toggleTheme}
         backendOnline={backendOnline}
         renderPage={renderPage}
       />

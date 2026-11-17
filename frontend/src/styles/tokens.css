@@ -1,117 +1,54 @@
-/* Design Tokens — Dark Mode Default & Light Mode */
-:root,
-[data-theme='dark'] {
-  color-scheme: dark;
-
-  /* Core Surfaces */
-  --bg: #0b0f14;
-  --surface: #121821;
-  --surface-elevated: #18202c;
-  --surface-subtle: #151c26;
-  --surface-hover: #1d2736;
-  --border: #253041;
-  --border-strong: #35445b;
-
-  /* Text */
-  --text-primary: #eef2f7;
-  --text-secondary: #a1b0c4;
-  --text-muted: #76859b;
-
-  /* Accent (Technical Steel Blue) */
-  --accent: #3b82f6;
-  --accent-hover: #60a5fa;
-  --accent-soft: rgba(59, 130, 246, 0.16);
-  --accent-text: #93c5fd;
-
-  /* Severity Colors — WCAG AA Contrast Compliant */
-  --sev-ringan: #22c55e;
-  --sev-ringan-bg: rgba(34, 197, 94, 0.14);
-  --sev-ringan-border: rgba(34, 197, 94, 0.4);
-  --sev-ringan-text: #6ee79c;
-
-  --sev-sedang: #eab308;
-  --sev-sedang-bg: rgba(234, 179, 8, 0.15);
-  --sev-sedang-border: rgba(234, 179, 8, 0.42);
-  --sev-sedang-text: #fde047;
-
-  --sev-berat: #f97316;
-  --sev-berat-bg: rgba(249, 115, 22, 0.16);
-  --sev-berat-border: rgba(249, 115, 22, 0.45);
-  --sev-berat-text: #fdba74;
-
-  --sev-kritis: #ef4444;
-  --sev-kritis-bg: rgba(239, 68, 68, 0.16);
-  --sev-kritis-border: rgba(239, 68, 68, 0.48);
-  --sev-kritis-text: #fca5a5;
-
-  /* Shadows */
-  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35), 0 1px 1px rgba(0, 0, 0, 0.25);
-  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.38), 0 1px 3px rgba(0, 0, 0, 0.28);
-  --shadow-lg: 0 14px 32px rgba(0, 0, 0, 0.5), 0 4px 10px rgba(0, 0, 0, 0.32);
-
-  /* Backdrop */
-  --backdrop: rgba(6, 9, 13, 0.72);
-}
-
-[data-theme='light'] {
+/* Design tokens — terang, putih, sudut tegas.
+   Radius sengaja dibuat nyaris nol: hanya kontrol input/tombol yang
+   mendapat 2px agar tetap terasa bisa diklik. */
+:root {
   color-scheme: light;
 
-  /* Core Surfaces */
-  --bg: #f3f5f8;
+  /* Permukaan */
+  --bg: #ffffff;
   --surface: #ffffff;
-  --surface-elevated: #f8fafc;
-  --surface-subtle: #eef2f6;
-  --surface-hover: #f1f5f9;
-  --border: #d8e0ea;
-  --border-strong: #b6c3d4;
+  --surface-subtle: #f6f6f7;
+  --surface-hover: #efeff1;
+  --surface-elevated: #ffffff;
+  --border: #e3e4e8;
+  --border-strong: #c9cbd2;
 
-  /* Text */
-  --text-primary: #0f172a;
-  --text-secondary: #475569;
-  --text-muted: #64748b;
+  /* Teks */
+  --text-primary: #1b1e27;
+  --text-secondary: #4a4f5c;
+  --text-muted: #6b7180;
 
-  /* Accent */
-  --accent: #1d4ed8;
-  --accent-hover: #1e40af;
-  --accent-soft: rgba(29, 78, 216, 0.1);
-  --accent-text: #1e40af;
+  /* Aksen tunggal (biru cetak-biru) — dipakai hemat: fokus, tautan, elemen aktif */
+  --accent: #2848c8;
+  --accent-hover: #1f3aa8;
+  --accent-soft: #eef1fc;
+  --accent-text: #2848c8;
 
-  /* Severity Colors — WCAG AA Contrast Compliant */
-  --sev-ringan: #15803d;
-  --sev-ringan-bg: #dcfce7;
-  --sev-ringan-border: #86efac;
-  --sev-ringan-text: #14532d;
+  /* Keparahan */
+  --sev-ringan: #2a8a52;
+  --sev-ringan-bg: #eaf6ee;
+  --sev-ringan-border: #a9d6b9;
+  --sev-ringan-text: #1d6a3d;
 
-  --sev-sedang: #a16207;
-  --sev-sedang-bg: #fef9c3;
-  --sev-sedang-border: #fde047;
-  --sev-sedang-text: #713f12;
+  --sev-sedang: #d19a14;
+  --sev-sedang-bg: #fcf5e1;
+  --sev-sedang-border: #ecd48e;
+  --sev-sedang-text: #7d5a05;
 
-  --sev-berat: #c2410c;
-  --sev-berat-bg: #ffedd5;
-  --sev-berat-border: #fdba74;
-  --sev-berat-text: #7c2d12;
+  --sev-berat: #dd6b1a;
+  --sev-berat-bg: #fdefe3;
+  --sev-berat-border: #f0be96;
+  --sev-berat-text: #98430a;
 
-  --sev-kritis: #b91c1c;
-  --sev-kritis-bg: #fee2e2;
-  --sev-kritis-border: #fca5a5;
-  --sev-kritis-text: #7f1d1d;
+  --sev-kritis: #c8302b;
+  --sev-kritis-bg: #fceaea;
+  --sev-kritis-border: #eba9a6;
+  --sev-kritis-text: #9b1f1b;
 
-  /* Shadows */
-  --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05), 0 1px 1px rgba(15, 23, 42, 0.04);
-  --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.07), 0 1px 3px rgba(15, 23, 42, 0.05);
-  --shadow-lg: 0 16px 32px rgba(15, 23, 42, 0.12), 0 4px 8px rgba(15, 23, 42, 0.06);
+  /* Tipografi */
+  --font-sans: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 
-  /* Backdrop */
-  --backdrop: rgba(15, 23, 42, 0.45);
-}
-
-:root {
-  /* Typography */
-  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-
-  /* 4px Spacing Scale */
+  /* Skala spasi 4px */
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
@@ -122,16 +59,15 @@
   --space-10: 40px;
   --space-12: 48px;
 
-  /* Radius */
-  --radius-sm: 8px;
-  --radius-md: 12px;
-  --radius-pill: 999px;
+  /* Radius: hampir tidak ada */
+  --radius-sm: 2px;
+  --radius-md: 2px;
 
   /* Layout */
-  --sidebar-width: 248px;
-  --sidebar-collapsed: 72px;
-  --topbar-height: 64px;
-  --content-max-width: 1440px;
+  --sidebar-width: 232px;
+  --sidebar-collapsed: 60px;
+  --topbar-height: 56px;
+  --content-max-width: 1320px;
 
   /* Z-index */
   --z-sidebar: 20;
@@ -139,4 +75,6 @@
   --z-tooltip: 40;
   --z-modal: 60;
   --z-toast: 80;
+
+  --backdrop: rgba(27, 30, 39, 0.38);
 }
