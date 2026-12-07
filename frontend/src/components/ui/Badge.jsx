@@ -1,5 +1,5 @@
 import React from 'react';
-import { SEVERITY_META } from '../../data/mockData';
+import { SEVERITY_META } from '../../utils/severity';
 import styles from './Badge.module.css';
 
 /* Keparahan ditulis sebagai meter 4 batang: jumlah batang terisi = tingkat.
@@ -29,17 +29,6 @@ export function SeverityBadge({ severity, predictedClass = '', className = '' })
         ))}
       </span>
       <span className={styles.sevLabel}>{meta.label}</span>
-    </span>
-  );
-}
-
-export function StatusBadge({ status, className = '' }) {
-  const tone =
-    status === 'Selesai' ? 'done' : status === 'Ditinjau' ? 'review' : 'new';
-  return (
-    <span className={`${styles.status} ${styles[tone]} ${className}`}>
-      <span className={styles.statusMark} aria-hidden="true" />
-      {status}
     </span>
   );
 }

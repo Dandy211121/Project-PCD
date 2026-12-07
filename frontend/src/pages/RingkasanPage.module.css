@@ -1,0 +1,231 @@
+.headActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.loading {
+  color: var(--text-secondary);
+}
+
+.kpiGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-4);
+  margin-bottom: var(--space-6);
+}
+
+.kpiLabel {
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.kpiVal {
+  margin-top: 6px;
+  font-size: 30px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+
+.valDanger {
+  color: var(--sev-kritis-text);
+}
+
+.kpiSub {
+  margin-top: 4px;
+  font-size: 12.5px;
+  color: var(--text-muted);
+}
+
+.gridTwo {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-6);
+  margin-bottom: var(--space-6);
+}
+
+.cardHeadRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-bottom: var(--space-4);
+}
+
+.cardTitle {
+  font-size: 15px;
+  font-weight: 600;
+  margin-bottom: var(--space-4);
+}
+
+.cardHeadRow .cardTitle {
+  margin-bottom: 0;
+}
+
+.barList {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.barHead {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  font-size: 13px;
+  margin-bottom: 5px;
+}
+
+.barTrack {
+  height: 6px;
+  background-color: var(--surface-hover);
+}
+
+.barFill {
+  height: 100%;
+  min-width: 2px;
+  transition: width var(--dur-standard) var(--ease-standard);
+}
+
+.legend {
+  display: flex;
+  gap: var(--space-3);
+  font-size: 12.5px;
+  color: var(--text-secondary);
+}
+
+.legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.legend i {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+}
+
+.chart {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-3);
+  min-height: 180px;
+  padding-top: var(--space-4);
+  border-bottom: 1px solid var(--border);
+  overflow-x: auto;
+}
+
+.chartCol {
+  flex: 1;
+  min-width: 34px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding-bottom: var(--space-2);
+}
+
+.chartCount {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.chartBars {
+  width: 100%;
+  max-width: 28px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+
+.segNormal {
+  background-color: var(--border-strong);
+}
+
+.segCrack {
+  background-color: var(--sev-berat);
+}
+
+.chartDate {
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+
+.prioList {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.prioList li + li {
+  border-top: 1px solid var(--border);
+}
+
+.prioItem {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+
+.prioItem:hover {
+  background-color: var(--surface-subtle);
+}
+
+.prioMain {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.prioName {
+  font-size: 14px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.prioMeta {
+  font-size: 12.5px;
+  color: var(--text-muted);
+}
+
+.emptySmall {
+  color: var(--text-secondary);
+  font-size: 13.5px;
+}
+
+.prioHint {
+  margin-top: var(--space-3);
+  font-size: 12.5px;
+  color: var(--text-muted);
+}
+
+@media (max-width: 960px) {
+  .kpiGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .gridTwo {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 520px) {
+  .kpiGrid {
+    grid-template-columns: 1fr;
+  }
+}

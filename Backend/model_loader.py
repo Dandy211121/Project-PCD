@@ -7,14 +7,37 @@ from PIL import Image
 from torchvision import models, transforms
 
 # Sesuaikan konfigurasi ini dengan setup training ResNet-18 Anda
-MODEL_PATH = Path(__file__).parent / "weights" / "resnet18_4kelas_best.pth"
+MODEL_PATH = Path(__file__).parent / "weights" / "resnet18_v2.pth"
 INPUT_SIZE = 224
-CLASS_NAMES = [
-    "Tidak Ada Retakan (Normal)",
-    "Retak Ringan",
-    "Retak Sedang",
-    "Retak Berat",
-]
+
+# Urutan kelas HARUS sama dengan urutan saat training (ImageFolder = urut abjad
+# nama folder). Nilai ini hanya cadangan: bila checkpoint menyimpan
+# "class_names", daftar dari checkpoint yang dipakai (lihat load_resnet18_model).
+DEFAULT_CLASS_KEYS = ["0_normal_smooth", "1_texture_porous", "2_crack", "3_bukan_dinding"]
+CLASS_KEYS: list[str] = list(DEFAULT_CLASS_KEYS)
+
+# Nama tampilan untuk UI. Model ini TIDAK membedakan retak ringan/sedang/berat;
+# ia hanya membedakan permukaan normal, tekstur berpori, dan retak.
+DISPLAY_NAMES = {
+    "0_normal_smooth": "Tidak Ada Retakan (Normal)",
+    "1_texture_porous": "Tidak Ada Retakan (Bertekstur/Bermotif)",
+    "2_crack": "Retak",
+    # Opsional, bila model dilatih ulang dengan kelas tambahan (lihat train.py)
+    "3_bukan_dinding": "Tidak Ada Retakan (Bukan Foto Dinding)",
+}
+NOT_A_WALL_CLASS_KEY = "3_bukan_dinding"
+CRACK_CLASS_KEY = "2_crack"
+
+# Metadata checkpoint (mis. best_acc = akurasi validasi terbaik saat training)
+CHECKPOINT_META: dict[str, Any] = {}
+
+
+def display_name(class_key: str) -> str:
+    return DISPLAY_NAMES.get(class_key, class_key)
+
+
+# Dipertahankan agar import lama tetap jalan
+CLASS_NAMES = [display_name(k) for k in CLASS_KEYS]
 
 DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
@@ -41,7 +64,7 @@ def _extract_state_dict(checkpoint: Any) -> dict[str, torch.Tensor] | None:
 
 def load_resnet18_model(
     model_path: Path = MODEL_PATH,
-    num_classes: int = len(CLASS_NAMES),
+    num_classes: int | None = None,
 ) -> nn.Module:
     """Load model ResNet-18 dari file .pth (mendukung state_dict maupun full model)."""
     if not model_path.exists():
@@ -51,6 +74,19 @@ def load_resnet18_model(
         )
 
     checkpoint = torch.load(model_path, map_location=DEVICE, weights_only=False)
+
+    if isinstance(checkpoint, dict):
+        saved_names = checkpoint.get("class_names")
+        if isinstance(saved_names, (list, tuple)) and saved_names:
+            CLASS_KEYS[:] = [str(n) for n in saved_names]
+            CLASS_NAMES[:] = [display_name(k) for k in CLASS_KEYS]
+        CHECKPOINT_META.clear()
+        CHECKPOINT_META.update(
+            {k: v for k, v in checkpoint.items() if isinstance(v, (int, float, str))}
+        )
+
+    if num_classes is None:
+        num_classes = len(CLASS_KEYS)
 
     if isinstance(checkpoint, nn.Module):
         model = checkpoint
@@ -81,18 +117,24 @@ def predict_image(model: nn.Module, image: Image.Image) -> dict[str, Any]:
         probabilities = torch.softmax(logits, dim=1)[0]
 
     probs_list = probabilities.cpu().tolist()
+    if len(probs_list) != len(CLASS_KEYS):
+        raise ValueError(
+            f"Jumlah output model ({len(probs_list)}) tidak sama dengan jumlah "
+            f"kelas ({len(CLASS_KEYS)}). Periksa class_names di checkpoint."
+        )
     top_idx = int(torch.argmax(probabilities).item())
-    predicted_label = (
-        CLASS_NAMES[top_idx] if top_idx < len(CLASS_NAMES) else f"Class_{top_idx}"
-    )
+    class_key = CLASS_KEYS[top_idx]
 
     class_probabilities = {
-        (CLASS_NAMES[i] if i < len(CLASS_NAMES) else f"Class_{i}"): round(prob, 4)
+        display_name(CLASS_KEYS[i]): round(prob, 4)
         for i, prob in enumerate(probs_list)
     }
 
     return {
-        "predicted_class": predicted_label,
+        "class_key": class_key,
+        "is_crack": class_key == CRACK_CLASS_KEY,
+        "is_not_wall": class_key == NOT_A_WALL_CLASS_KEY,
+        "predicted_class": display_name(class_key),
         "confidence": round(probs_list[top_idx], 4),
         "probabilities": class_probabilities,
     }

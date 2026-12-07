@@ -4,19 +4,17 @@ import {
   IconDetail,
   IconInspeksi,
   IconLaporan,
-  IconOverview,
-  IconPengaturan,
+  IconRingkasan,
   IconUpload,
 } from '../ui/Icons';
 import styles from './Sidebar.module.css';
 
 const NAV_ITEMS = [
-  { id: 'overview', label: 'Ringkasan', icon: IconOverview },
-  { id: 'inspeksi', label: 'Inspeksi', icon: IconInspeksi },
-  { id: 'detail', label: 'Detail inspeksi', icon: IconDetail },
-  { id: 'upload', label: 'Unggah & analisis', icon: IconUpload },
+  { id: 'ringkasan', label: 'Ringkasan', icon: IconRingkasan },
+  { id: 'upload', label: 'Unggah', icon: IconUpload },
+  { id: 'hasil', label: 'Hasil', icon: IconDetail },
   { id: 'laporan', label: 'Laporan', icon: IconLaporan },
-  { id: 'pengaturan', label: 'Pengaturan', icon: IconPengaturan },
+  { id: 'riwayat', label: 'Riwayat', icon: IconInspeksi },
 ];
 
 export function Sidebar({
@@ -30,19 +28,20 @@ export function Sidebar({
 }) {
   const statusLabel =
     backendOnline === true
-      ? 'Model aktif'
+      ? 'Siap digunakan'
       : backendOnline === false
-        ? 'Backend offline'
+        ? 'Server belum aktif'
         : 'Menghubungkan';
   const statusDetail =
     backendOnline === true
-      ? 'ResNet-18 · port 8000'
+      ? 'Server terhubung'
       : backendOnline === false
-        ? 'Jalankan uvicorn di port 8000'
+        ? 'Jalankan server backend'
         : 'Memeriksa koneksi';
 
   return (
     <aside
+      id="navigasi-utama"
       className={`${styles.sidebar} ${collapsed ? styles.collapsed : ''} ${mobileOpen ? styles.mobileOpen : ''}`}
       aria-label="Navigasi utama"
     >

@@ -1,0 +1,5 @@
+MINC-2500 (material: bata, keramik, wallpaper, dll.)
+Unduh : http://minc.cs.cornell.edu/  (file minc-2500.tar.gz)
+        alternatif: https://huggingface.co/datasets/mcimpoi/minc-2500_split_1
+Taruh : ekstrak sampai terlihat folder images/brick, images/tile, ... di dalam folder ini.
+Dipakai: painted, polishedstone -> mulus | brick, tile, wallpaper, stone -> bertekstur/bermotif

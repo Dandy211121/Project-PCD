@@ -5,7 +5,7 @@
   align-items: center;
   justify-content: center;
   gap: var(--space-2);
-  min-height: 220px;
+  min-height: 210px;
   padding: var(--space-8) var(--space-6);
   overflow: hidden;
   border: 1px dashed var(--border-strong);
@@ -75,160 +75,89 @@
   background-color: var(--accent);
 }
 
-/* Tahapan analisis */
-.stepper {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 4px;
-  margin: var(--space-5) 0 0;
-  padding: 0;
-  list-style: none;
+.rejected {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3) var(--space-5);
+  margin-top: var(--space-4);
+  padding: var(--space-4);
+  border: 1px solid var(--sev-kritis-border);
+  border-left: 4px solid var(--sev-kritis);
+  background-color: var(--sev-kritis-bg);
+  color: var(--sev-kritis-text);
+  font-size: 14px;
+  line-height: 1.5;
 }
 
-.step {
+.rejected p {
+  margin: 2px 0 0;
+}
+
+.rejectedActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.batchWrap {
+  margin-top: var(--space-5);
+  border: 1px solid var(--border);
+}
+
+.batchHeader {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-2);
-  padding: var(--space-2) 0 0;
-  border-top: 3px solid var(--border);
-  font-size: 13px;
-  color: var(--text-muted);
+  padding: var(--space-3) var(--space-4);
+  background-color: var(--surface-subtle);
+  border-bottom: 1px solid var(--border);
+  font-size: 13.5px;
 }
 
-.stepActive {
-  border-top-color: var(--accent);
-  color: var(--text-primary);
+.batchList {
+  list-style: none;
+  padding: 0;
+  margin: 0;
 }
 
-.stepDone {
-  border-top-color: var(--text-primary);
-  color: var(--text-primary);
+.batchRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
 }
 
-.stepName {
-  white-space: nowrap;
-}
-
-.spinner {
-  width: 12px;
-  height: 12px;
-  border: 2px solid var(--border-strong);
-  border-top-color: var(--accent);
-  border-radius: 50%;
-  animation: spinLinear 700ms linear infinite;
-}
-
-.checkPath {
-  stroke-dasharray: 36;
-  stroke-dashoffset: 0;
-}
-
-/* Hasil */
-.result {
-  display: grid;
-  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-  gap: var(--space-6);
-  margin-top: var(--space-6);
-  padding-top: var(--space-6);
+.batchRow + .batchRow {
   border-top: 1px solid var(--border);
 }
 
-.previewBox {
-  position: relative;
-  align-self: start;
-  aspect-ratio: 4 / 3;
-  overflow: hidden;
-  border: 1px solid var(--border-strong);
-  background-color: var(--surface-hover);
-}
-
-.previewImg,
-.previewOverlay {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.previewOverlay {
-  pointer-events: none;
-}
-
-.resultMain {
+.batchMain {
   display: flex;
   flex-direction: column;
-  gap: var(--space-5);
   min-width: 0;
 }
 
-.resultHeader {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--space-4);
+.batchName {
+  font-size: 14px;
+  font-weight: 500;
 }
 
-.resultLabel {
-  font-size: 13px;
+.batchMeta {
+  font-size: 12.5px;
   color: var(--text-muted);
 }
 
-.resultClass {
-  margin-top: 2px;
-  font-size: 24px;
-  font-weight: 600;
-  letter-spacing: -0.02em;
-  line-height: 1.2;
+.batchErr {
+  font-size: 12.5px;
+  color: var(--sev-kritis-text);
 }
 
-.resultConf {
-  font-size: 24px;
-  font-weight: 500;
-  letter-spacing: -0.02em;
-  color: var(--accent);
-}
-
-.probList {
+.batchActions {
   display: flex;
-  flex-direction: column;
+  align-items: center;
   gap: var(--space-3);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.probTop {
-  display: flex;
-  justify-content: space-between;
-  margin-bottom: 5px;
-  font-size: 13px;
-}
-
-.probTrack {
-  height: 6px;
-  background-color: var(--surface-hover);
-}
-
-.probFill {
-  height: 100%;
-  background-color: var(--accent);
-  transform-origin: left;
-  animation: growBarX 420ms var(--ease-standard) backwards;
-}
-
-.actions {
-  display: flex;
-}
-
-@media (max-width: 860px) {
-  .result {
-    grid-template-columns: 1fr;
-  }
-
-  .stepper {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    row-gap: var(--space-3);
-  }
 }

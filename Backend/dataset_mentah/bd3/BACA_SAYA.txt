@@ -1,0 +1,8 @@
+BD3 Building Defects  (PALING PENTING)
+Unduh : https://www.kaggle.com/datasets/praveenkottari/bd3-dataset-for-building-defect-detection
+        (perlu login Kaggle, klik Download. Repo GitHub-nya hanya berisi contoh:
+         https://github.com/samy101/bd3-building-defects-detection-dataset )
+Taruh : ekstrak semua isinya ke folder ini. Harus ada folder: Algae, major crack,
+        minor crack, normal, peeling, spalling, stain (boleh di dalam subfolder).
+Dipakai: normal -> mulus | stain, Algae -> bertekstur | major/minor crack, peeling, spalling -> retak
+Folder hasil augmentasi (nama berisi 'augment') otomatis dilewati.

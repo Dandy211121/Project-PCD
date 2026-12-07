@@ -19,15 +19,3 @@ export function Card({
     </section>
   );
 }
-
-export function CardHeader({ title, subtitle, action }) {
-  return (
-    <div className={styles.header}>
-      <div className={styles.headerText}>
-        <h2 className={styles.title}>{title}</h2>
-        {subtitle && <p className={styles.subtitle}>{subtitle}</p>}
-      </div>
-      {action && <div className={styles.action}>{action}</div>}
-    </div>
-  );
-}

@@ -1,93 +1,159 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { getImageUrl, predictCrackImage } from '../services/api';
-import { RecommendationPanel } from '../components/RecommendationPanel';
+import React, { useRef, useState } from 'react';
+import { predictCrackImage } from '../services/api';
+import { SeverityBadge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
 import { IconUpload } from '../components/ui/Icons';
+import { STRUCTURE_CATEGORIES, conditionLabel, needsCheck } from '../utils/severity';
 import styles from './UploadPage.module.css';
 
-const PIPELINE_STEPS = [
-  'Mengunggah',
-  'Pra-proses',
-  'Mendeteksi',
-  'Menyimpan',
-  'Selesai',
-];
-
-export function UploadPage({ onOpenInspection, onDataChanged, onNotify }) {
-  const [dropState, setDropState] = useState('idle'); // idle | drag-over | uploading | done | error
-  const [stepIndex, setStepIndex] = useState(-1);
+export function UploadPage({ onUploaded, onBatchDone, onOpen, onNotify }) {
+  const [dropState, setDropState] = useState('idle'); // idle | drag-over | uploading | error
   const [fileName, setFileName] = useState('');
-  const [previewUrl, setPreviewUrl] = useState('');
-  const [prediction, setPrediction] = useState(null);
   const [structure, setStructure] = useState('');
   const [category, setCategory] = useState('Beton');
+  const [inspector, setInspector] = useState('');
+  const [rejected, setRejected] = useState(null); // { file, reason } untuk 1 foto
+  const [queue, setQueue] = useState([]); // antrean batch banyak foto
   const inputRef = useRef(null);
 
-  useEffect(() => {
-    return () => {
-      if (previewUrl) URL.revokeObjectURL(previewUrl);
+  const buildMeta = (file, index, total, force = false) => {
+    const baseStruct = structure.trim();
+    const structName = baseStruct
+      ? total > 1
+        ? `${baseStruct} #${index + 1}`
+        : baseStruct
+      : file.name;
+    return {
+      structure: structName,
+      category,
+      inspector: inspector.trim(),
+      force,
     };
-  }, [previewUrl]);
+  };
 
-  const handleFile = async (file) => {
-    if (!file) return;
+  const handleSingleFile = async (file, { force = false } = {}) => {
+    if (!file || dropState === 'uploading') return;
     if (!file.type.startsWith('image/')) {
       setDropState('error');
-      onNotify('error', 'Format file tidak didukung. Unggah gambar JPG atau PNG.');
+      onNotify('error', 'File harus berupa gambar (JPG atau PNG).');
       setTimeout(() => setDropState('idle'), 900);
       return;
     }
 
-    setPrediction(null);
     setFileName(file.name);
-    setPreviewUrl(URL.createObjectURL(file));
+    setRejected(null);
+    setQueue([]);
     setDropState('uploading');
-    setStepIndex(0);
-
     try {
-      setStepIndex(1);
-      const stepTimer = setTimeout(() => setStepIndex(2), 180);
-      const result = await predictCrackImage(file, {
-        structure: structure.trim() || file.name,
-        category,
-      });
-      clearTimeout(stepTimer);
-
-      setStepIndex(3);
-      await onDataChanged();
-      setStepIndex(4);
-      setDropState('done');
-      setPrediction(result);
-      onNotify(
-        'success',
-        `Tersimpan sebagai ${result.id}: ${result.predicted_class}, ${(result.confidence * 100).toFixed(1)}%`
-      );
+      const result = await predictCrackImage(file, buildMeta(file, 0, 1, force));
+      setDropState('idle');
+      setStructure('');
+      if (inputRef.current) inputRef.current.value = '';
+      await onUploaded(result.id);
     } catch (err) {
+      if (inputRef.current) inputRef.current.value = '';
+      if (err.code === 'not_wall') {
+        setDropState('idle');
+        setRejected({ file, reason: err.message });
+        return;
+      }
       setDropState('error');
-      setStepIndex(-1);
-      onNotify(
-        'error',
-        `${err.message}. Pastikan backend berjalan di http://localhost:8000.`
-      );
+      onNotify('error', `${err.message}. Pastikan server berjalan.`);
       setTimeout(() => setDropState('idle'), 1200);
     }
   };
 
-  const statusText =
-    dropState === 'uploading'
-      ? `Memproses ${fileName}`
-      : dropState === 'done'
-        ? `${fileName} tersimpan sebagai ${prediction?.id}`
-        : 'Seret gambar ke sini, atau klik untuk memilih file';
+  const handleFiles = async (fileList) => {
+    const files = Array.from(fileList || []).filter((f) => f && f.type.startsWith('image/'));
+    if (files.length === 0) {
+      setDropState('error');
+      onNotify('error', 'Pilih minimal satu file gambar (JPG atau PNG).');
+      setTimeout(() => setDropState('idle'), 900);
+      return;
+    }
+    if (files.length === 1) {
+      await handleSingleFile(files[0]);
+      return;
+    }
+
+    // Batch multi-foto
+    setRejected(null);
+    setDropState('uploading');
+    const initialQueue = files.map((file, idx) => ({
+      uid: `${Date.now()}-${idx}`,
+      file,
+      index: idx,
+      total: files.length,
+      status: 'pending', // pending | uploading | done | rejected | error
+      result: null,
+      error: '',
+    }));
+    setQueue(initialQueue);
+
+    let successCount = 0;
+    for (let i = 0; i < initialQueue.length; i += 1) {
+      const item = initialQueue[i];
+      setFileName(`${item.file.name} (${i + 1}/${files.length})`);
+      setQueue((prev) =>
+        prev.map((q) => (q.uid === item.uid ? { ...q, status: 'uploading' } : q))
+      );
+      try {
+        const res = await predictCrackImage(
+          item.file,
+          buildMeta(item.file, item.index, item.total, false)
+        );
+        successCount += 1;
+        setQueue((prev) =>
+          prev.map((q) => (q.uid === item.uid ? { ...q, status: 'done', result: res } : q))
+        );
+      } catch (err) {
+        const nextStatus = err.code === 'not_wall' ? 'rejected' : 'error';
+        setQueue((prev) =>
+          prev.map((q) =>
+            q.uid === item.uid ? { ...q, status: nextStatus, error: err.message } : q
+          )
+        );
+      }
+    }
+
+    if (inputRef.current) inputRef.current.value = '';
+    setDropState('idle');
+    if (successCount > 0) {
+      await onBatchDone?.();
+      onNotify('success', `${successCount} dari ${files.length} foto selesai diperiksa.`);
+    }
+  };
+
+  const retryBatchForce = async (item) => {
+    setQueue((prev) =>
+      prev.map((q) => (q.uid === item.uid ? { ...q, status: 'uploading', error: '' } : q))
+    );
+    try {
+      const res = await predictCrackImage(
+        item.file,
+        buildMeta(item.file, item.index, item.total, true)
+      );
+      setQueue((prev) =>
+        prev.map((q) => (q.uid === item.uid ? { ...q, status: 'done', result: res } : q))
+      );
+      await onBatchDone?.();
+    } catch (err) {
+      setQueue((prev) =>
+        prev.map((q) => (q.uid === item.uid ? { ...q, status: 'error', error: err.message } : q))
+      );
+    }
+  };
+
+  const busy = dropState === 'uploading';
 
   return (
     <div>
       <div className="page-head">
         <div>
-          <h1 className="page-title">Unggah dan analisis</h1>
+          <h1 className="page-title">Unggah foto</h1>
           <p className="page-sub">
-            Unggah foto permukaan beton, dinding, jembatan, atau jalan. ResNet-18 mengklasifikasikan retakannya dan hasilnya langsung disimpan.
+            Unggah satu atau banyak foto permukaan beton, dinding, jembatan, atau jalan sekaligus.
           </p>
         </div>
       </div>
@@ -101,29 +167,45 @@ export function UploadPage({ onOpenInspection, onDataChanged, onNotify }) {
               className="input"
               placeholder="Misalnya Jembatan Cisadane, pilar 3"
               value={structure}
+              disabled={busy}
               onChange={(e) => setStructure(e.target.value)}
             />
           </label>
 
           <label className="field">
-            <span className="field-label">Kategori struktur</span>
+            <span className="field-label">Jenis struktur</span>
             <select
               className="input"
               value={category}
+              disabled={busy}
               onChange={(e) => setCategory(e.target.value)}
             >
-              <option value="Beton">Beton</option>
-              <option value="Jembatan">Jembatan</option>
-              <option value="Dinding">Dinding</option>
-              <option value="Jalan">Jalan</option>
+              {STRUCTURE_CATEGORIES.map((cat) => (
+                <option key={cat} value={cat}>
+                  {cat}
+                </option>
+              ))}
             </select>
+          </label>
+
+          <label className="field">
+            <span className="field-label">Nama inspektur (opsional)</span>
+            <input
+              type="text"
+              className="input"
+              placeholder="Misalnya Ir. Bagas Pratama"
+              value={inspector}
+              disabled={busy}
+              onChange={(e) => setInspector(e.target.value)}
+            />
           </label>
         </div>
 
         <div
           role="button"
           tabIndex={0}
-          aria-label="Area unggah gambar struktur"
+          aria-label="Pilih satu atau beberapa foto untuk diperiksa"
+          aria-busy={busy}
           className={`${styles.dropzone} ${
             dropState === 'drag-over'
               ? styles.dragOver
@@ -131,27 +213,27 @@ export function UploadPage({ onOpenInspection, onDataChanged, onNotify }) {
                 ? styles.errorState
                 : ''
           }`}
-          onClick={() => inputRef.current?.click()}
+          onClick={() => !busy && inputRef.current?.click()}
           onKeyDown={(e) => {
-            if (e.key === 'Enter' || e.key === ' ') {
+            if (!busy && (e.key === 'Enter' || e.key === ' ')) {
               e.preventDefault();
               inputRef.current?.click();
             }
           }}
           onDragOver={(e) => {
             e.preventDefault();
-            if (dropState !== 'uploading') setDropState('drag-over');
+            if (!busy) setDropState('drag-over');
           }}
           onDragLeave={() => {
             if (dropState === 'drag-over') setDropState('idle');
           }}
           onDrop={(e) => {
             e.preventDefault();
-            const file = e.dataTransfer.files?.[0];
-            handleFile(file);
+            if (dropState === 'drag-over') setDropState('idle');
+            handleFiles(e.dataTransfer.files);
           }}
         >
-          {dropState === 'uploading' && (
+          {busy && (
             <div className={styles.scanOverlay} aria-hidden="true">
               <div className={styles.scanLine} />
             </div>
@@ -161,110 +243,98 @@ export function UploadPage({ onOpenInspection, onDataChanged, onNotify }) {
             ref={inputRef}
             type="file"
             accept="image/*"
+            multiple
             className="sr-only"
-            onChange={(e) => handleFile(e.target.files?.[0])}
+            onChange={(e) => handleFiles(e.target.files)}
           />
 
           <div className={styles.dropIcon}>
             <IconUpload size={20} />
           </div>
-
-          <div className={styles.dropTitle}>{statusText}</div>
-          <p className={styles.dropDesc}>Format JPG atau PNG. Gambar dikirim ke backend FastAPI.</p>
+          <div className={styles.dropTitle}>
+            {busy ? `Memeriksa ${fileName}...` : 'Seret satu atau banyak foto ke sini, atau klik untuk memilih'}
+          </div>
+          <p className={styles.dropDesc}>
+            {busy
+              ? 'Proses berjalan otomatis berurutan.'
+              : 'Format JPG atau PNG. Pilih banyak foto sekaligus untuk pemeriksaan batch.'}
+          </p>
         </div>
 
-        <ol className={styles.stepper} aria-label="Tahapan analisis">
-          {PIPELINE_STEPS.map((label, idx) => {
-            const isDone = dropState === 'done' || (stepIndex > idx && dropState === 'uploading');
-            const isActive = dropState === 'uploading' && stepIndex === idx;
-
-            return (
-              <li
-                key={label}
-                className={`${styles.step} ${isDone ? styles.stepDone : isActive ? styles.stepActive : ''}`}
-                aria-current={isActive ? 'step' : undefined}
-              >
-                <span className={styles.stepName}>{label}</span>
-                {isActive && <span className={styles.spinner} aria-hidden="true" />}
-                {isDone && (
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="square" aria-hidden="true">
-                    <path d="M4 13 9 18 20 6" className={styles.checkPath} />
-                  </svg>
-                )}
-              </li>
-            );
-          })}
-        </ol>
-
-        {prediction && (
-          <div className={styles.result}>
-            <div className={styles.previewBox}>
-              {previewUrl && (
-                <img
-                  src={previewUrl}
-                  alt={`Pratinjau ${prediction.filename}`}
-                  className={styles.previewImg}
-                />
-              )}
-              {prediction.overlay_url && (
-                <img
-                  src={getImageUrl(prediction.overlay_url)}
-                  alt="Garis tepi retakan"
-                  className={styles.previewOverlay}
-                />
-              )}
+        {rejected && (
+          <div className={styles.rejected} role="alert">
+            <div>
+              <strong>Foto ditolak: {rejected.file.name}</strong>
+              <p>{rejected.reason}</p>
             </div>
-
-            <div className={styles.resultMain}>
-              <div className={styles.resultHeader}>
-                <div>
-                  <div className={styles.resultLabel}>Hasil klasifikasi untuk {prediction.id}</div>
-                  <div className={styles.resultClass}>{prediction.predicted_class}</div>
-                </div>
-                <div className={`${styles.resultConf} mono-num`}>
-                  {(prediction.confidence * 100).toFixed(2)}%
-                </div>
-              </div>
-
-              <ul className={styles.probList}>
-                {Object.entries(prediction.probabilities || {}).map(([cls, prob]) => (
-                  <li key={cls}>
-                    <div className={styles.probTop}>
-                      <span>{cls}</span>
-                      <span className="mono-num">{(prob * 100).toFixed(2)}%</span>
-                    </div>
-                    <div className={styles.probTrack}>
-                      <div
-                        className={styles.probFill}
-                        style={{ width: `${Math.round(prob * 100)}%` }}
-                      />
-                    </div>
-                  </li>
-                ))}
-              </ul>
-
-              {prediction.id && (
-                <div className={styles.actions}>
-                  <Button variant="primary" onClick={() => onOpenInspection(prediction.id)}>
-                    Buka detail inspeksi
-                  </Button>
-                </div>
-              )}
+            <div className={styles.rejectedActions}>
+              <Button variant="secondary" size="sm" onClick={() => setRejected(null)}>
+                Pilih foto lain
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => handleSingleFile(rejected.file, { force: true })}
+              >
+                Ini foto tembok, tetap periksa
+              </Button>
             </div>
           </div>
         )}
-      </Card>
 
-      {prediction && (
-        <div style={{ marginTop: 'var(--space-6)' }}>
-          <RecommendationPanel
-            confidence={prediction.confidence}
-            severity={prediction.severity}
-            predictedClass={prediction.predicted_class}
-            category={prediction.category || category}
-          />
-        </div>
-      )}
+        {queue.length > 0 && (
+          <div className={styles.batchWrap}>
+            <div className={styles.batchHeader}>
+              <strong>Hasil unggah batch ({queue.filter((q) => q.status === 'done').length}/{queue.length} selesai)</strong>
+              {!busy && (
+                <Button variant="ghost" size="sm" onClick={() => setQueue([])}>
+                  Bersihkan daftar
+                </Button>
+              )}
+            </div>
+            <ul className={styles.batchList}>
+              {queue.map((item) => (
+                <li key={item.uid} className={styles.batchRow}>
+                  <div className={styles.batchMain}>
+                    <span className={styles.batchName}>{item.file.name}</span>
+                    {item.status === 'pending' && <span className={styles.batchMeta}>Menunggu...</span>}
+                    {item.status === 'uploading' && <span className={styles.batchMeta}>Memeriksa...</span>}
+                    {item.status === 'done' && item.result && (
+                      <span className={styles.batchMeta}>
+                        {conditionLabel(item.result)}
+                        {item.result.crack_count > 0 ? ` · ${item.result.crack_count} retakan` : ''}
+                      </span>
+                    )}
+                    {(item.status === 'rejected' || item.status === 'error') && (
+                      <span className={styles.batchErr}>{item.error}</span>
+                    )}
+                  </div>
+                  <div className={styles.batchActions}>
+                    {item.status === 'done' && item.result && (
+                      <>
+                        {!needsCheck(item.result) && (
+                          <SeverityBadge
+                            severity={item.result.severity}
+                            predictedClass={item.result.predicted_class}
+                          />
+                        )}
+                        <Button variant="secondary" size="sm" onClick={() => onOpen?.(item.result.id)}>
+                          Lihat hasil
+                        </Button>
+                      </>
+                    )}
+                    {item.status === 'rejected' && (
+                      <Button variant="secondary" size="sm" onClick={() => retryBatchForce(item)}>
+                        Tetap periksa
+                      </Button>
+                    )}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </Card>
     </div>
   );
 }

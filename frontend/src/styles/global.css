@@ -136,6 +136,12 @@ textarea.input {
   box-shadow: 0 0 0 1px var(--accent);
 }
 
+@media (pointer: coarse), (max-width: 900px) {
+  .input {
+    height: 44px;
+  }
+}
+
 .form-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
@@ -194,4 +200,16 @@ textarea.input {
   display: flex;
   flex-direction: column;
   gap: var(--space-5);
+}
+
+/* Cetak laporan: sembunyikan navigasi, notifikasi, dan latar */
+@media print {
+  aside,
+  [role='status'] {
+    display: none !important;
+  }
+
+  body {
+    background: #fff !important;
+  }
 }

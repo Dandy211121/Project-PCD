@@ -208,14 +208,26 @@
 }
 
 @media (max-width: 900px) {
+  /* Menu tertutup tidak bisa dijangkau keyboard; visibility menyusul setelah geser selesai */
   .sidebar {
+    visibility: hidden;
     transform: translateX(-100%);
     width: var(--sidebar-width);
-    transition: transform var(--dur-standard) var(--ease-standard);
+    transition:
+      transform var(--dur-standard) var(--ease-standard),
+      visibility 0s linear var(--dur-standard);
   }
 
   .mobileOpen {
+    visibility: visible;
     transform: translateX(0);
+    transition:
+      transform var(--dur-standard) var(--ease-standard),
+      visibility 0s;
+  }
+
+  .navItem {
+    height: 44px;
   }
 
   .collapseBtn {

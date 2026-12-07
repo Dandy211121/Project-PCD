@@ -10,34 +10,6 @@
   --dur-slow: 320ms;
 }
 
-/* Satu-satunya momen "masuk" di halaman: grafik tergambar saat data pertama muncul */
-@keyframes drawLine {
-  from {
-    stroke-dashoffset: var(--stroke-len, 1200);
-  }
-  to {
-    stroke-dashoffset: 0;
-  }
-}
-
-@keyframes growBarY {
-  from {
-    transform: scaleY(0);
-  }
-  to {
-    transform: scaleY(1);
-  }
-}
-
-@keyframes growBarX {
-  from {
-    transform: scaleX(0);
-  }
-  to {
-    transform: scaleX(1);
-  }
-}
-
 /* Garis pindai saat analisis berjalan */
 @keyframes scanSweep {
   0% {
@@ -51,24 +23,6 @@
   100% {
     transform: translateY(100%);
     opacity: 0.2;
-  }
-}
-
-@keyframes spinLinear {
-  from {
-    transform: rotate(0deg);
-  }
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-@keyframes shimmer {
-  0% {
-    transform: translateX(-100%);
-  }
-  100% {
-    transform: translateX(100%);
   }
 }
 

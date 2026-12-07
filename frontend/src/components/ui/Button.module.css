@@ -12,7 +12,12 @@
   transition:
     background-color var(--dur-quick) var(--ease-standard),
     border-color var(--dur-quick) var(--ease-standard),
-    color var(--dur-quick) var(--ease-standard);
+    color var(--dur-quick) var(--ease-standard),
+    transform var(--dur-quick) var(--ease-standard);
+}
+
+.btn:active:not(:disabled) {
+  transform: translateY(1px);
 }
 
 .btn:disabled {
@@ -30,6 +35,14 @@
   height: 32px;
   padding: 0 var(--space-3);
   font-size: 13px;
+}
+
+/* Layar sentuh: target minimal 44px */
+@media (pointer: coarse), (max-width: 900px) {
+  .md,
+  .sm {
+    height: 44px;
+  }
 }
 
 .primary {
