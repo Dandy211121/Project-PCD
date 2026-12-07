@@ -7,9 +7,10 @@ from PIL import Image
 from torchvision import models, transforms
 
 # Sesuaikan konfigurasi ini dengan setup training ResNet-18 Anda
-MODEL_PATH = Path(__file__).parent / "weights" / "resnet18_3kelas_best.pth"
+MODEL_PATH = Path(__file__).parent / "weights" / "resnet18_4kelas_best.pth"
 INPUT_SIZE = 224
 CLASS_NAMES = [
+    "Tidak Ada Retakan (Normal)",
     "Retak Ringan",
     "Retak Sedang",
     "Retak Berat",

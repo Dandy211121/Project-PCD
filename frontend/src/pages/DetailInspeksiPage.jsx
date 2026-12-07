@@ -380,11 +380,7 @@ export function DetailInspeksiPage({
           <Card compact>
             <CardHeader
               title={isNormalWall ? 'Hasil pemeriksaan permukaan' : 'Hasil klasifikasi'}
-              subtitle={
-                isNormalWall
-                  ? 'Verifikasi pra-proses citra (PCD)'
-                  : 'Probabilitas tiap kelas dari ResNet-18'
-              }
+              subtitle="Probabilitas tiap kelas dari ResNet-18"
             />
             <dl className={styles.specList}>
               <div>
@@ -405,22 +401,7 @@ export function DetailInspeksiPage({
               </div>
             </dl>
 
-            {isNormalWall ? (
-              <div
-                style={{
-                  padding: 'var(--space-3)',
-                  borderRadius: 'var(--radius-sm)',
-                  border: '1px solid var(--sev-ringan-border)',
-                  backgroundColor: 'var(--sev-ringan-bg)',
-                  color: 'var(--sev-ringan-text)',
-                  fontSize: '12.5px',
-                  lineHeight: 1.5,
-                }}
-              >
-                Permukaan terdeteksi <strong>mulus / utuh</strong> (tidak ditemukan celah retakan pada citra), sehingga klasifikasi 3 kelas keparahan retakan tidak diterapkan.
-              </div>
-            ) : (
-              <ul className={styles.probList}>
+            <ul className={styles.probList}>
                 {Object.entries(inspection.probabilities || {}).map(([cls, prob]) => (
                   <li key={cls}>
                     <div className={styles.probTop}>
@@ -436,7 +417,6 @@ export function DetailInspeksiPage({
                   </li>
                 ))}
               </ul>
-            )}
           </Card>
 
           <Card compact>

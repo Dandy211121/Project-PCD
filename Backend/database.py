@@ -52,6 +52,8 @@ def init_db() -> None:
 def map_class_to_severity(predicted_class: str, confidence: float) -> str:
     """Petakan label kelas atau confidence ke 4 tingkat keparahan UI."""
     lower = predicted_class.lower()
+    if "normal" in lower or "tidak ada retakan" in lower:
+        return "ringan"
     if "kritis" in lower or "berat" in lower or "high" in lower or "severe" in lower:
         return "kritis" if confidence >= 0.85 else "berat"
     if "sedang" in lower or "medium" in lower or "moderate" in lower or "cluster_1" in lower:
