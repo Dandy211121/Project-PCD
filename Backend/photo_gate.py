@@ -12,7 +12,9 @@ import numpy as np
 from PIL import Image
 
 MIN_SIDE = 64             # px; lebih kecil dari ini tidak bisa dianalisis
-MAX_COLORFULNESS = 45.0   # tembok contoh: 1-6, cat berwarna: ~10-30, ilustrasi: 65
+# Hanya menolak gambar yang sangat mencolok (logo, ilustrasi: >100). Tembok bata merah
+# bernilai ~60, cat berwarna ~10-30; sisanya diputuskan kelas 3_bukan_dinding pada model.
+MAX_COLORFULNESS = 90.0
 
 
 def colorfulness(image: Image.Image) -> float:

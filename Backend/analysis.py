@@ -66,7 +66,16 @@ def analyze_image(
         save_crack_overlay(pcd["mask"], overlay_path, severity, cracks=cracks)
     else:
         severity = "normal"
-        if crack_ratio >= PCD_DISAGREE_RATIO and not result.get("is_not_wall"):
+        # Garis gelap pada dinding yang yakin dikenali model sebagai bermotif adalah nat/motif,
+        # bukan tanda retak, jadi tidak perlu catatan "cek langsung".
+        confident_texture = (
+            result.get("class_key") == "1_texture_porous" and result["confidence"] >= LOW_CONFIDENCE
+        )
+        if (
+            crack_ratio >= PCD_DISAGREE_RATIO
+            and not result.get("is_not_wall")
+            and not confident_texture
+        ):
             flags.append(
                 f"Ada pola garis gelap seluas {crack_ratio * 100:.1f}% foto yang mirip retakan. "
                 "Cek langsung di lokasi untuk memastikan."

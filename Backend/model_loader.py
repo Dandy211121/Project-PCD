@@ -7,7 +7,12 @@ from PIL import Image
 from torchvision import models, transforms
 
 # Sesuaikan konfigurasi ini dengan setup training ResNet-18 Anda
-MODEL_PATH = Path(__file__).parent / "weights" / "resnet18_v2.pth"
+WEIGHTS_DIR = Path(__file__).parent / "weights"
+# Pakai model baru (hasil train.py) bila sudah ada; kalau belum, pakai model lama.
+MODEL_PATH = next(
+    (p for p in (WEIGHTS_DIR / "resnet18_v2.pth", WEIGHTS_DIR / "resnet18_3kelas_best.pth") if p.exists()),
+    WEIGHTS_DIR / "resnet18_v2.pth",
+)
 INPUT_SIZE = 224
 
 # Urutan kelas HARUS sama dengan urutan saat training (ImageFolder = urut abjad

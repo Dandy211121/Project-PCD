@@ -1,7 +1,6 @@
-import React, { useMemo, useState } from 'react';
+import React, { useState } from 'react';
 import {
   deleteInspection,
-  getImageUrl,
   submitInspectionFeedback,
   updateInspection,
 } from '../services/api';
@@ -25,8 +24,6 @@ import styles from './HasilPage.module.css';
 
 export function HasilPage({
   inspection,
-  inspections = [],
-  onOpen,
   onGoUpload,
   onGoReport,
   onUpdated,
@@ -50,26 +47,6 @@ export function HasilPage({
   const [fbComment, setFbComment] = useState('');
   const [savingFb, setSavingFb] = useState(false);
 
-  // Perbandingan waktu ke waktu
-  const otherInspections = useMemo(
-    () => (inspection ? inspections.filter((i) => i.id !== inspection.id) : []),
-    [inspections, inspection]
-  );
-  const sameLocationMatches = useMemo(() => {
-    if (!inspection) return [];
-    const base = (inspection.structure || '').trim().toLowerCase().replace(/\s*#\d+$/, '');
-    return otherInspections.filter((i) => {
-      const target = (i.structure || '').trim().toLowerCase().replace(/\s*#\d+$/, '');
-      return base && target && (target === base || target.includes(base) || base.includes(target));
-    });
-  }, [inspection, otherInspections]);
-
-  const [compareId, setCompareId] = useState('');
-  const activeCompare = useMemo(() => {
-    if (compareId) return otherInspections.find((i) => i.id === compareId) || null;
-    return sameLocationMatches[0] || null;
-  }, [compareId, otherInspections, sameLocationMatches]);
-
   if (!inspection) {
     return (
       <Card>
@@ -87,8 +64,6 @@ export function HasilPage({
   }
 
   const crack = isCrack(inspection);
-  const cracksList = Array.isArray(inspection.cracks) ? inspection.cracks : [];
-  const scores = Object.entries(inspection.probabilities || {}).sort((a, b) => b[1] - a[1]);
 
   const openEditModal = () => {
     setEditForm({
@@ -145,17 +120,6 @@ export function HasilPage({
       setDeleting(false);
     }
   };
-
-  const compareDelta = activeCompare
-    ? (() => {
-        const diffRatio = (inspection.crack_ratio || 0) - (activeCompare.crack_ratio || 0);
-        const diffCount = (inspection.crack_count || 0) - (activeCompare.crack_count || 0);
-        let trend = 'Stabil';
-        if (diffRatio > 0.002) trend = 'Membesar';
-        else if (diffRatio < -0.002) trend = 'Mengecil';
-        return { diffRatio, diffCount, trend };
-      })()
-    : null;
 
   return (
     <div>
@@ -217,165 +181,13 @@ export function HasilPage({
                 </div>
               </>
             )}
-            <div>
-              <dt>Keyakinan hasil</dt>
-              <dd className="mono-num">{formatPercent(inspection.confidence)}</dd>
-            </div>
           </dl>
-
-          {scores.length > 0 && (
-            <details className={styles.scores}>
-              <summary>Rincian skor pemeriksaan</summary>
-              <ul className={styles.scoreList}>
-                {scores.map(([label, value]) => (
-                  <li key={label}>
-                    <div className={styles.scoreTop}>
-                      <span>{label}</span>
-                      <span className="mono-num">{formatPercent(value)}</span>
-                    </div>
-                    <div className={styles.scoreTrack}>
-                      <div className={styles.scoreFill} style={{ width: `${Math.round(value * 100)}%` }} />
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            </details>
-          )}
         </Card>
       </div>
-
-      {crack && cracksList.length > 0 && (
-        <div style={{ marginTop: 'var(--space-6)' }}>
-          <Card>
-            <h2 className={styles.sectionTitle}>
-              Rincian retakan terdeteksi ({cracksList.length} segmen)
-            </h2>
-            <div className={styles.tableWrap}>
-              <table className={styles.table}>
-                <thead>
-                  <tr>
-                    <th>No.</th>
-                    <th>Lebar maks (px)</th>
-                    <th>Lebar rata-rata (px)</th>
-                    <th>Panjang (px)</th>
-                    <th>Luas (px)</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {cracksList.map((c) => (
-                    <tr key={c.id}>
-                      <td className="mono-num">#{c.id}</td>
-                      <td className="mono-num">{c.max_width_px} px</td>
-                      <td className="mono-num">{c.avg_width_px} px</td>
-                      <td className="mono-num">{c.length_px} px</td>
-                      <td className="mono-num">{c.area_px}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </Card>
-        </div>
-      )}
 
       <div style={{ marginTop: 'var(--space-6)' }}>
         <ResultGuide inspection={inspection} />
       </div>
-
-      {otherInspections.length > 0 && (
-        <div style={{ marginTop: 'var(--space-6)' }}>
-          <Card>
-            <div className={styles.compareHead}>
-              <div>
-                <h2 className={styles.sectionTitle}>Bandingkan perkembangan dari waktu ke waktu</h2>
-                <p className={styles.sectionSub}>
-                  {sameLocationMatches.length > 0
-                    ? `Ditemukan ${sameLocationMatches.length} pemeriksaan lain di lokasi serupa.`
-                    : 'Pilih pemeriksaan sebelumnya untuk membandingkan perubahan retakan.'}
-                </p>
-              </div>
-              <select
-                className="input"
-                style={{ width: 'auto', minWidth: '240px' }}
-                value={activeCompare?.id || ''}
-                onChange={(e) => setCompareId(e.target.value)}
-                aria-label="Pilih pemeriksaan pembanding"
-              >
-                <option value="">-- Pilih pembanding --</option>
-                {otherInspections.map((item) => (
-                  <option key={item.id} value={item.id}>
-                    {item.structure} ({item.date})
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            {activeCompare && compareDelta && (
-              <div className={styles.compareBody}>
-                <div className={styles.compareStats}>
-                  <div>
-                    <span>Tren perkembangan</span>
-                    <strong>{compareDelta.trend}</strong>
-                  </div>
-                  <div>
-                    <span>Selisih luas area</span>
-                    <strong className="mono-num">
-                      {compareDelta.diffRatio >= 0 ? '+' : ''}
-                      {formatPercent(compareDelta.diffRatio)}
-                    </strong>
-                  </div>
-                  <div>
-                    <span>Selisih jumlah retakan</span>
-                    <strong className="mono-num">
-                      {compareDelta.diffCount >= 0 ? '+' : ''}
-                      {compareDelta.diffCount}
-                    </strong>
-                  </div>
-                </div>
-
-                <div className={styles.compareGrid}>
-                  <div className={styles.compareCol}>
-                    <div className={styles.compareMeta}>
-                      <strong>Pembanding: {activeCompare.structure}</strong>
-                      <span className="mono-num">{activeCompare.created_at}</span>
-                    </div>
-                    <img
-                      src={getImageUrl(activeCompare.image_url)}
-                      alt={activeCompare.structure}
-                      className={styles.compareImg}
-                    />
-                    <div className={styles.compareFoot}>
-                      <span>
-                        {conditionLabel(activeCompare)} · area {formatPercent(activeCompare.crack_ratio)}
-                      </span>
-                      <Button variant="ghost" size="sm" onClick={() => onOpen?.(activeCompare.id)}>
-                        Buka
-                      </Button>
-                    </div>
-                  </div>
-
-                  <div className={styles.compareCol}>
-                    <div className={styles.compareMeta}>
-                      <strong>Saat ini: {inspection.structure}</strong>
-                      <span className="mono-num">{inspection.created_at}</span>
-                    </div>
-                    <img
-                      src={getImageUrl(inspection.image_url)}
-                      alt={inspection.structure}
-                      className={styles.compareImg}
-                    />
-                    <div className={styles.compareFoot}>
-                      <span>
-                        {conditionLabel(inspection)} · area {formatPercent(inspection.crack_ratio)}
-                      </span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            )}
-          </Card>
-        </div>
-      )}
 
       <div style={{ marginTop: 'var(--space-6)' }}>
         <Card>

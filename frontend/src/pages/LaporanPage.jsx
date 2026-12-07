@@ -57,6 +57,8 @@ export function LaporanPage({ inspections = [], inspection, onSelect, onGoUpload
   };
 
   const crack = isCrack(inspection);
+  const cracksList = Array.isArray(inspection.cracks) ? inspection.cracks : [];
+  const scores = Object.entries(inspection.probabilities || {}).sort((a, b) => b[1] - a[1]);
   const combinedCracks = combinedItems.filter((i) => isCrack(i));
   const combinedUrgent = combinedCracks.filter(
     (i) => i.severity === 'kritis' || i.severity === 'berat'
@@ -154,6 +156,10 @@ export function LaporanPage({ inspections = [], inspection, onSelect, onGoUpload
                 </div>
               </>
             )}
+            <div>
+              <dt>Keyakinan hasil</dt>
+              <dd className="mono-num">{formatPercent(inspection.confidence)}</dd>
+            </div>
           </dl>
 
           <div className={styles.image}>
@@ -161,6 +167,60 @@ export function LaporanPage({ inspections = [], inspection, onSelect, onGoUpload
           </div>
 
           <ResultGuide inspection={inspection} />
+
+          {crack && cracksList.length > 0 && (
+            <>
+              <h3 className={styles.subHead}>Rincian retakan terdeteksi ({cracksList.length} segmen)</h3>
+              <div className={styles.tableWrap}>
+                <table className={styles.recapTable}>
+                  <thead>
+                    <tr>
+                      <th>No.</th>
+                      <th>Lebar maks (px)</th>
+                      <th>Lebar rata-rata (px)</th>
+                      <th>Panjang (px)</th>
+                      <th>Luas (px)</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {cracksList.map((c) => (
+                      <tr key={c.id}>
+                        <td className="mono-num">#{c.id}</td>
+                        <td className="mono-num">{c.max_width_px}</td>
+                        <td className="mono-num">{c.avg_width_px}</td>
+                        <td className="mono-num">{c.length_px}</td>
+                        <td className="mono-num">{c.area_px}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </>
+          )}
+
+          {scores.length > 0 && (
+            <>
+              <h3 className={styles.subHead}>Skor pemeriksaan per kondisi</h3>
+              <div className={styles.tableWrap}>
+                <table className={styles.recapTable}>
+                  <thead>
+                    <tr>
+                      <th>Kondisi</th>
+                      <th>Skor</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {scores.map(([label, value]) => (
+                      <tr key={label}>
+                        <td>{label}</td>
+                        <td className="mono-num">{formatPercent(value)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </>
+          )}
         </Card>
       ) : (
         <>
@@ -247,6 +307,7 @@ export function LaporanPage({ inspections = [], inspection, onSelect, onGoUpload
                     <th>Kondisi</th>
                     <th>Luas Area</th>
                     <th>Keparahan</th>
+                    <th>Keyakinan</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -261,6 +322,7 @@ export function LaporanPage({ inspections = [], inspection, onSelect, onGoUpload
                       <td>
                         {isCrack(item) ? SEVERITY_META[item.severity]?.label || item.severity : 'Normal'}
                       </td>
+                      <td className="mono-num">{formatPercent(item.confidence)}</td>
                     </tr>
                   ))}
                 </tbody>

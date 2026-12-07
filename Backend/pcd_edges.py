@@ -21,7 +21,7 @@ MIN_COMPONENT_PIXELS = 25
 MAX_CRACK_COMPONENTS = 15
 
 # Filter pola tembok (bata, keramik, garis cat, wallpaper, batu alam)
-PATTERN_PERIODICITY = 0.35   # autokorelasi mask: pola tembok 0.49-0.89, retakan 0.05-0.15
+PATTERN_PERIODICITY = 0.35   # skor periodisitas: pola tembok 0.48-0.75, retakan (termasuk retak lurus) <= 0.17
 GRID_LINE_FILL = 0.6         # garis yang menutupi >= 60% lebar/tinggi foto = garis pola (nat)
 
 # Batas estimasi keparahan berdasarkan proporsi luas piksel retakan
@@ -72,8 +72,12 @@ def _distance_transform(mask: np.ndarray, max_iter: int = 40) -> np.ndarray:
 def periodicity(mask: np.ndarray) -> float:
     """
     Seberapa berulang pola pada mask (0 = acak, 1 = sangat berulang).
-    Dihitung dari puncak autokorelasi (via FFT) di luar pergeseran kecil.
-    Motif tembok berulang secara teratur; retakan tidak.
+
+    Dihitung dari autokorelasi (via FFT, teorema Wiener-Khinchin). Pola berulang
+    sejati (nat bata, keramik, wallpaper) punya puncak di pergeseran s tetapi
+    lembah di s/2. Garis tunggal yang panjang (retak lurus) juga berkorelasi
+    tinggi bila digeser searah garisnya, tetapi korelasinya di s/2 sama tingginya.
+    Karena itu skor = max(ac[s] - ac[s/2]): tinggi untuk pola, rendah untuk retak.
     """
     x = mask.astype(np.float32)
     x -= x.mean()
@@ -83,10 +87,14 @@ def periodicity(mask: np.ndarray) -> float:
     spec = np.fft.rfft2(x, s=(2 * h, 2 * w))
     ac = np.fft.irfft2(spec * np.conj(spec))[:h, :w]
     ac /= ac[0, 0]
+    full = ac[::2, ::2]                              # korelasi di pergeseran s = 2k
+    half = ac[: full.shape[0], : full.shape[1]]      # korelasi di pergeseran s/2 = k
+    score = full - np.maximum(half, 0.0)
     r = max(int(0.04 * max(h, w)), 3)
-    ac[:r, :] = 0  # abaikan pergeseran kecil (bentuk garis itu sendiri)
-    ac[:, :r] = 0
-    return float(ac.max())
+    dy = np.arange(full.shape[0])[:, None] * 2
+    dx = np.arange(full.shape[1])[None, :] * 2
+    score[(dy < r) | (dx < r)] = 0  # abaikan pergeseran kecil (bentuk garis itu sendiri)
+    return float(score.max())
 
 
 def remove_wall_pattern(mask: np.ndarray) -> tuple[np.ndarray, bool]:
