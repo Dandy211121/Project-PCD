@@ -5,34 +5,27 @@ from uuid import uuid4
 
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
-from PIL import Image, UnidentifiedImageError
-from pydantic import BaseModel
+from PIL import Image, ImageOps, UnidentifiedImageError
 
 from database import (
     UPLOADS_DIR,
     delete_inspection,
     generate_next_id,
     get_inspection,
-    get_overview_stats,
     init_db,
     insert_inspection,
     list_inspections,
-    map_class_to_severity,
-    update_inspection,
 )
-from model_loader import MODEL_PATH, load_resnet18_model, predict_image
-from pcd_edges import generate_crack_edge_overlay
+from analysis import analyze_image
+from model_loader import CHECKPOINT_META, CLASS_NAMES, MODEL_PATH, load_resnet18_model
+from photo_gate import PhotoGate
 
-model_state: dict[str, object] = {"model": None, "load_error": None}
+ALLOWED_IMAGE_EXTS = {".jpg", ".jpeg", ".png", ".bmp", ".webp", ".tif", ".tiff"}
 
+model_state: dict[str, object] = {"model": None, "load_error": None, "gate": None}
 
-class InspectionUpdate(BaseModel):
-    structure: str | None = None
-    category: str | None = None
-    inspector: str | None = None
-    status: str | None = None
-    notes: str | None = None
 
 
 @asynccontextmanager
@@ -44,6 +37,7 @@ async def lifespan(_: FastAPI):
     except Exception as exc:
         model_state["model"] = None
         model_state["load_error"] = str(exc)
+    model_state["gate"] = PhotoGate()
     yield
 
 
@@ -76,13 +70,12 @@ def health_check():
         "status": "ok",
         "model_loaded": model_state["model"] is not None,
         "model_path": str(MODEL_PATH),
+        "class_names": CLASS_NAMES,
+        # best_acc = akurasi VALIDASI terbaik saat training (bukan akurasi data test)
+        "checkpoint_meta": CHECKPOINT_META,
+        "photo_gate": model_state["gate"].mode if model_state["gate"] else None,
         "error": model_state["load_error"],
     }
-
-
-@app.get("/overview")
-def read_overview():
-    return get_overview_stats()
 
 
 @app.get("/inspections")
@@ -98,21 +91,6 @@ def read_inspection_detail(inspection_id: str):
     return item
 
 
-@app.patch("/inspections/{inspection_id}")
-def patch_inspection(inspection_id: str, payload: InspectionUpdate):
-    updated = update_inspection(
-        inspection_id,
-        structure=payload.structure,
-        category=payload.category,
-        inspector=payload.inspector,
-        status=payload.status,
-        notes=payload.notes,
-    )
-    if not updated:
-        raise HTTPException(status_code=404, detail="Inspeksi tidak ditemukan.")
-    return updated
-
-
 @app.delete("/inspections/{inspection_id}")
 def remove_inspection(inspection_id: str):
     deleted = delete_inspection(inspection_id)
@@ -126,7 +104,8 @@ async def predict_crack(
     file: UploadFile = File(...),
     structure: str = Form("Struktur Lapangan"),
     category: str = Form("Beton"),
-    inspector: str = Form("Ir. Bagas Pratama"),
+    inspector: str = Form(""),
+    force: bool = Form(False),
 ):
     model = model_state["model"]
     if model is None:
@@ -141,31 +120,28 @@ async def predict_crack(
     contents = await file.read()
     try:
         image = Image.open(BytesIO(contents))
-    except UnidentifiedImageError as exc:
-        raise HTTPException(status_code=400, detail="Gambar tidak valid atau rusak.") from exc
+        image.load()
+        # Foto HP sering disimpan miring + tag EXIF; luruskan sebelum dianalisis
+        image = ImageOps.exif_transpose(image)
+    except (UnidentifiedImageError, OSError, Image.DecompressionBombError) as exc:
+        raise HTTPException(status_code=400, detail="Gambar tidak valid, rusak, atau terlalu besar.") from exc
 
-    result = predict_image(model, image)
+    # Tolak foto yang jelas bukan tembok/beton (bisa dilewati dengan force=true)
+    gate = model_state["gate"]
+    if gate is not None and not force:
+        accepted, reason = gate.check(image)
+        if not accepted:
+            return JSONResponse(status_code=422, content={"detail": reason, "code": "not_wall"})
 
-    ext = Path(file.filename or "image.png").suffix.lower() or ".png"
+    ext = Path(file.filename or "image.png").suffix.lower()
+    if ext not in ALLOWED_IMAGE_EXTS:
+        ext = ".png"
     inspection_id = generate_next_id()
     saved_filename = f"{inspection_id}_{uuid4().hex[:8]}{ext}"
-    (UPLOADS_DIR / saved_filename).write_bytes(contents)
-
-    severity = map_class_to_severity(result["predicted_class"], result["confidence"])
     overlay_filename = f"{inspection_id}_{uuid4().hex[:8]}_edges.png"
-    pcd_info = generate_crack_edge_overlay(
-        image, UPLOADS_DIR / overlay_filename, severity=severity
-    )
 
-    predicted_class = result["predicted_class"]
-    confidence = result["confidence"]
-
-    # Jika secara PCD tidak ditemukan celah/garis retakan (misal tembok mulus),
-    # cegah model 3-kelas memaksa klasifikasi ke salah satu kelas retakan.
-    if not pcd_info["has_crack_features"]:
-        predicted_class = "Tidak Ada Retakan (Normal)"
-        severity = "ringan"
-        confidence = round(max(0.88, 1.0 - pcd_info["crack_ratio"] * 50), 4)
+    analysis = analyze_image(model, image, UPLOADS_DIR / overlay_filename)
+    (UPLOADS_DIR / saved_filename).write_bytes(contents)
 
     clean_structure = structure.strip() or (file.filename or "Struktur Lapangan")
 
@@ -173,13 +149,15 @@ async def predict_crack(
         inspection_id=inspection_id,
         structure=clean_structure,
         category=category.strip() or "Beton",
-        inspector=inspector.strip() or "Ir. Bagas Pratama",
+        inspector=inspector.strip() or "-",
         image_filename=saved_filename,
         overlay_filename=overlay_filename,
-        predicted_class=predicted_class,
-        severity=severity,
-        confidence=confidence,
-        probabilities=result["probabilities"],
+        predicted_class=analysis["predicted_class"],
+        severity=analysis["severity"],
+        confidence=analysis["confidence"],
+        probabilities=analysis["probabilities"],
+        crack_ratio=analysis["crack_ratio"],
+        review_flag=analysis["review_flag"],
     )
 
     return {

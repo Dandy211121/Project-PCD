@@ -32,6 +32,8 @@ def init_db() -> None:
                 severity TEXT NOT NULL,
                 confidence REAL NOT NULL,
                 probabilities_json TEXT NOT NULL,
+                crack_ratio REAL NOT NULL DEFAULT 0,
+                review_flag TEXT NOT NULL DEFAULT '',
                 status TEXT NOT NULL DEFAULT 'Baru',
                 notes TEXT NOT NULL DEFAULT ''
             )
@@ -46,21 +48,15 @@ def init_db() -> None:
             conn.execute(
                 "ALTER TABLE inspections ADD COLUMN overlay_filename TEXT NOT NULL DEFAULT ''"
             )
+        if "crack_ratio" not in cols:
+            conn.execute(
+                "ALTER TABLE inspections ADD COLUMN crack_ratio REAL NOT NULL DEFAULT 0"
+            )
+        if "review_flag" not in cols:
+            conn.execute(
+                "ALTER TABLE inspections ADD COLUMN review_flag TEXT NOT NULL DEFAULT ''"
+            )
         conn.commit()
-
-
-def map_class_to_severity(predicted_class: str, confidence: float) -> str:
-    """Petakan label kelas atau confidence ke 4 tingkat keparahan UI."""
-    lower = predicted_class.lower()
-    if "kritis" in lower or "berat" in lower or "high" in lower or "severe" in lower:
-        return "kritis" if confidence >= 0.85 else "berat"
-    if "sedang" in lower or "medium" in lower or "moderate" in lower or "cluster_1" in lower:
-        return "sedang"
-    if "cluster_2" in lower:
-        return "kritis" if confidence >= 0.85 else "berat"
-    if "ringan" in lower or "low" in lower or "minor" in lower or "cluster_0" in lower:
-        return "ringan"
-    return "sedang"
 
 
 def _row_to_dict(row: sqlite3.Row) -> dict[str, Any]:
@@ -99,6 +95,8 @@ def insert_inspection(
     severity: str,
     confidence: float,
     probabilities: dict[str, float],
+    crack_ratio: float = 0.0,
+    review_flag: str = "",
 ) -> dict[str, Any]:
     now = datetime.now()
     date_str = now.strftime("%Y-%m-%d")
@@ -110,8 +108,8 @@ def insert_inspection(
             INSERT INTO inspections (
                 id, structure, category, inspector, date, created_at,
                 image_filename, overlay_filename, predicted_class, severity, confidence,
-                probabilities_json, status, notes
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Baru', '')
+                probabilities_json, crack_ratio, review_flag, status, notes
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Baru', '')
             """,
             (
                 inspection_id,
@@ -126,6 +124,8 @@ def insert_inspection(
                 severity,
                 confidence,
                 json.dumps(probabilities),
+                crack_ratio,
+                review_flag,
             ),
         )
         conn.commit()
@@ -151,36 +151,38 @@ def get_inspection(inspection_id: str) -> dict[str, Any] | None:
     return _row_to_dict(row) if row else None
 
 
-def update_inspection(
+def update_analysis(
     inspection_id: str,
     *,
-    structure: str | None = None,
-    category: str | None = None,
-    inspector: str | None = None,
-    status: str | None = None,
-    notes: str | None = None,
-) -> dict[str, Any] | None:
-    existing = get_inspection(inspection_id)
-    if not existing:
-        return None
-
-    new_structure = structure.strip() if structure is not None and structure.strip() else existing["structure"]
-    new_category = category.strip() if category is not None and category.strip() else existing["category"]
-    new_inspector = inspector.strip() if inspector is not None and inspector.strip() else existing["inspector"]
-    new_status = status if status is not None else existing["status"]
-    new_notes = notes if notes is not None else existing["notes"]
-
+    overlay_filename: str,
+    predicted_class: str,
+    severity: str,
+    confidence: float,
+    probabilities: dict[str, float],
+    crack_ratio: float,
+    review_flag: str,
+) -> None:
+    """Timpa hasil analisis (dipakai skrip reanalyze.py)."""
     with get_connection() as conn:
         conn.execute(
             """
             UPDATE inspections
-            SET structure = ?, category = ?, inspector = ?, status = ?, notes = ?
+            SET overlay_filename = ?, predicted_class = ?, severity = ?,
+                confidence = ?, probabilities_json = ?, crack_ratio = ?, review_flag = ?
             WHERE id = ?
             """,
-            (new_structure, new_category, new_inspector, new_status, new_notes, inspection_id),
+            (
+                overlay_filename,
+                predicted_class,
+                severity,
+                confidence,
+                json.dumps(probabilities),
+                crack_ratio,
+                review_flag,
+                inspection_id,
+            ),
         )
         conn.commit()
-    return get_inspection(inspection_id)
 
 
 def delete_inspection(inspection_id: str) -> bool:
@@ -201,62 +203,3 @@ def delete_inspection(inspection_id: str) -> bool:
             overlay_path.unlink(missing_ok=True)
     return True
 
-
-def get_overview_stats() -> dict[str, Any]:
-    rows = list_inspections()
-    total = len(rows)
-    critical_count = sum(1 for r in rows if r["severity"] == "kritis")
-    reviewed_count = sum(1 for r in rows if r["status"] in ("Ditinjau", "Selesai"))
-    avg_conf = (
-        round(sum(r["confidence"] for r in rows) / total, 4) if total > 0 else 0.0
-    )
-
-    sev_counts = {"ringan": 0, "sedang": 0, "berat": 0, "kritis": 0}
-    class_counts: dict[str, int] = {}
-    daily_counts: dict[str, int] = {}
-
-    for r in rows:
-        sev = r["severity"]
-        if sev in sev_counts:
-            sev_counts[sev] += 1
-        cls = r["predicted_class"]
-        class_counts[cls] = class_counts.get(cls, 0) + 1
-        d = r["date"]
-        daily_counts[d] = daily_counts.get(d, 0) + 1
-
-    severity_distribution = [
-        {
-            "key": k,
-            "count": v,
-            "percent": round((v / total) * 100, 1) if total > 0 else 0.0,
-        }
-        for k, v in sev_counts.items()
-    ]
-
-    class_distribution = [
-        {"type": k, "count": v}
-        for k, v in sorted(class_counts.items(), key=lambda x: x[1], reverse=True)
-    ]
-
-    trend = [
-        {"label": d, "value": c}
-        for d, c in sorted(daily_counts.items())
-    ]
-
-    priority_order = {"kritis": 4, "berat": 3, "sedang": 2, "ringan": 1}
-    urgent = sorted(
-        rows,
-        key=lambda r: (priority_order.get(r["severity"], 0), r["created_at"]),
-        reverse=True,
-    )[:5]
-
-    return {
-        "total_inspections": total,
-        "critical_count": critical_count,
-        "reviewed_count": reviewed_count,
-        "avg_confidence": avg_conf,
-        "severity_distribution": severity_distribution,
-        "class_distribution": class_distribution,
-        "trend": trend,
-        "urgent": urgent,
-    }

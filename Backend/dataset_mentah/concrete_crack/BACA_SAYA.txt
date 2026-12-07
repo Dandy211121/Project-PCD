@@ -1,0 +1,4 @@
+Concrete Crack Images for Classification (Ozgenel)
+Unduh : https://data.mendeley.com/datasets/5y9wdsg2zt/2  (tombol Download All)
+Taruh : ekstrak sampai terlihat folder Positive dan Negative di dalam folder ini.
+Dipakai: Negative -> mulus | Positive -> retak

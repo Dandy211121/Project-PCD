@@ -6,10 +6,6 @@ import styles from './AppShell.module.css';
 export function AppShell({
   activePage,
   onNavigate,
-  searchQuery,
-  onSearchChange,
-  dateRange,
-  onDateRangeChange,
   backendOnline,
   renderPage,
 }) {
@@ -37,21 +33,15 @@ export function AppShell({
       )}
 
       <div className={`${styles.mainWrap} ${collapsed ? styles.mainWrapCollapsed : ''}`}>
-        <Topbar
-          searchQuery={searchQuery}
-          onSearchChange={onSearchChange}
-          dateRange={dateRange}
-          onDateRangeChange={onDateRangeChange}
-          onOpenMobileMenu={() => setMobileOpen(true)}
-        />
+        <Topbar onOpenMobileMenu={() => setMobileOpen(true)} />
 
         <main className={styles.content}>
           {backendOnline === false && (
             <div className={styles.offlineBanner} role="status">
-              <strong>Backend belum aktif.</strong>
+              <strong>Server belum aktif.</strong>
               <span>
                 Jalankan <code>uvicorn main:app --reload --port 8000</code> di folder{' '}
-                <code>Backend/</code> untuk mengaktifkan prediksi ResNet-18 dan database SQLite.
+                <code>backend</code>, lalu tunggu beberapa detik.
               </span>
             </div>
           )}

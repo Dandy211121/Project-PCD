@@ -1,0 +1,4 @@
+SDNET2018
+Unduh : https://digitalcommons.usu.edu/all_datasets/48
+Taruh : ekstrak sampai terlihat folder D, P, W (berisi CD/UD, CP/UP, CW/UW).
+Dipakai: UW -> mulus | UD, UP -> bertekstur | CW, CD, CP -> retak

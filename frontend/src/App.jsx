@@ -1,42 +1,26 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { AppShell } from './components/layout/AppShell';
 import { ToastContainer } from './components/ui/Toast';
-import { DetailInspeksiPage } from './pages/DetailInspeksiPage';
-import { InspeksiPage } from './pages/InspeksiPage';
+import { HasilPage } from './pages/HasilPage';
 import { LaporanPage } from './pages/LaporanPage';
-import { OverviewPage } from './pages/OverviewPage';
-import { PengaturanPage } from './pages/PengaturanPage';
+import { RiwayatPage } from './pages/RiwayatPage';
 import { UploadPage } from './pages/UploadPage';
-import {
-  checkBackendHealth,
-  fetchInspections,
-  fetchOverview,
-} from './services/api';
+import { checkBackendHealth, fetchInspections } from './services/api';
 
 export default function App() {
-  const [activePage, setActivePage] = useState('overview');
-  const [selectedInspectionId, setSelectedInspectionId] = useState(null);
-  const [searchQuery, setSearchQuery] = useState('');
-  const [dateRange, setDateRange] = useState('30d');
+  const [activePage, setActivePage] = useState('upload');
+  const [selectedId, setSelectedId] = useState(null);
   const [toasts, setToasts] = useState([]);
   const [backendOnline, setBackendOnline] = useState(null);
-
-  const [overview, setOverview] = useState(null);
   const [inspections, setInspections] = useState([]);
   const [loadingData, setLoadingData] = useState(true);
 
   const refreshData = useCallback(async () => {
     try {
-      const [ov, listRes] = await Promise.all([
-        fetchOverview(),
-        fetchInspections(),
-      ]);
-      setOverview(ov);
-      const items = listRes?.items || [];
-      setInspections(items);
-      setSelectedInspectionId((prev) => prev || items[0]?.id || null);
+      const listRes = await fetchInspections();
+      setInspections(listRes?.items || []);
     } catch {
-      // Backend offline handled via health indicator
+      // Status server ditampilkan lewat indikator di sidebar
     } finally {
       setLoadingData(false);
     }
@@ -44,19 +28,21 @@ export default function App() {
 
   useEffect(() => {
     let active = true;
+    let wasOnline = false;
     const ping = async () => {
       try {
         const res = await checkBackendHealth();
-        if (active) {
-          const online = Boolean(res?.model_loaded);
-          setBackendOnline(online);
-          if (online) refreshData();
-        }
+        if (!active) return;
+        const online = Boolean(res?.model_loaded);
+        setBackendOnline(online);
+        // Muat data saat pertama terhubung (atau setelah server menyala kembali)
+        if (online && !wasOnline) refreshData();
+        wasOnline = online;
       } catch {
-        if (active) {
-          setBackendOnline(false);
-          setLoadingData(false);
-        }
+        if (!active) return;
+        setBackendOnline(false);
+        setLoadingData(false);
+        wasOnline = false;
       }
     };
     ping();
@@ -75,56 +61,30 @@ export default function App() {
     }, 3400);
   }, []);
 
-  const openInspection = useCallback((id) => {
-    setSelectedInspectionId(id);
-    setActivePage('detail');
-  }, []);
-
-  const selectedInspection = useMemo(
-    () =>
-      inspections.find((item) => item.id === selectedInspectionId) ||
-      inspections[0] ||
-      null,
-    [inspections, selectedInspectionId]
+  // Hasil yang dipilih; bila belum memilih, pakai hasil terbaru
+  const selected = useMemo(
+    () => inspections.find((item) => item.id === selectedId) || inspections[0] || null,
+    [inspections, selectedId]
   );
+
+  const openResult = useCallback((id) => {
+    setSelectedId(id);
+    setActivePage('hasil');
+  }, []);
 
   const renderPage = (page) => {
     switch (page) {
-      case 'overview':
+      case 'hasil':
         return (
-          <OverviewPage
-            overview={overview}
-            onOpenInspection={openInspection}
+          <HasilPage
+            inspection={selected}
             onGoUpload={() => setActivePage('upload')}
-          />
-        );
-      case 'inspeksi':
-        return (
-          <InspeksiPage
-            inspections={inspections}
-            isLoading={loadingData}
-            globalSearch={searchQuery}
-            onOpenInspection={openInspection}
-            onGoUpload={() => setActivePage('upload')}
-            onDataChanged={refreshData}
-            onNotify={notify}
-          />
-        );
-      case 'detail':
-        return (
-          <DetailInspeksiPage
-            inspection={selectedInspection}
-            onBack={() => setActivePage('inspeksi')}
-            onGoUpload={() => setActivePage('upload')}
-            onDataChanged={refreshData}
-            onNotify={notify}
-          />
-        );
-      case 'upload':
-        return (
-          <UploadPage
-            onOpenInspection={openInspection}
-            onDataChanged={refreshData}
+            onGoReport={() => setActivePage('laporan')}
+            onDeleted={async () => {
+              setSelectedId(null);
+              await refreshData();
+              setActivePage('riwayat');
+            }}
             onNotify={notify}
           />
         );
@@ -132,20 +92,29 @@ export default function App() {
         return (
           <LaporanPage
             inspections={inspections}
+            inspection={selected}
+            onSelect={setSelectedId}
             onGoUpload={() => setActivePage('upload')}
-            onNotify={notify}
           />
         );
-      case 'pengaturan':
+      case 'riwayat':
         return (
-          <PengaturanPage onNotify={notify} />
+          <RiwayatPage
+            inspections={inspections}
+            isLoading={loadingData}
+            onOpen={openResult}
+            onGoUpload={() => setActivePage('upload')}
+          />
         );
+      case 'upload':
       default:
         return (
-          <OverviewPage
-            overview={overview}
-            onOpenInspection={openInspection}
-            onGoUpload={() => setActivePage('upload')}
+          <UploadPage
+            onUploaded={async (id) => {
+              await refreshData();
+              openResult(id);
+            }}
+            onNotify={notify}
           />
         );
     }
@@ -156,15 +125,6 @@ export default function App() {
       <AppShell
         activePage={activePage}
         onNavigate={setActivePage}
-        searchQuery={searchQuery}
-        onSearchChange={(val) => {
-          setSearchQuery(val);
-          if (val.trim() && activePage === 'overview') {
-            setActivePage('inspeksi');
-          }
-        }}
-        dateRange={dateRange}
-        onDateRangeChange={setDateRange}
         backendOnline={backendOnline}
         renderPage={renderPage}
       />

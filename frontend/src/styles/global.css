@@ -195,3 +195,15 @@ textarea.input {
   flex-direction: column;
   gap: var(--space-5);
 }
+
+/* Cetak laporan: sembunyikan navigasi, notifikasi, dan latar */
+@media print {
+  aside,
+  [role='status'] {
+    display: none !important;
+  }
+
+  body {
+    background: #fff !important;
+  }
+}

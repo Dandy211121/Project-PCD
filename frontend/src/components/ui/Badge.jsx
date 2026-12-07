@@ -1,5 +1,5 @@
 import React from 'react';
-import { SEVERITY_META } from '../../data/mockData';
+import { SEVERITY_META } from '../../utils/severity';
 import styles from './Badge.module.css';
 
 /* Keparahan ditulis sebagai meter 4 batang: jumlah batang terisi = tingkat.

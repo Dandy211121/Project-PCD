@@ -15,38 +15,10 @@ export async function checkBackendHealth() {
   return response.json();
 }
 
-export async function fetchOverview() {
-  const response = await fetch(`${API_BASE_URL}/overview`);
-  if (!response.ok) {
-    throw new Error(`Gagal memuat overview (HTTP ${response.status})`);
-  }
-  return response.json();
-}
-
 export async function fetchInspections() {
   const response = await fetch(`${API_BASE_URL}/inspections`);
   if (!response.ok) {
     throw new Error(`Gagal memuat daftar inspeksi (HTTP ${response.status})`);
-  }
-  return response.json();
-}
-
-export async function fetchInspectionById(id) {
-  const response = await fetch(`${API_BASE_URL}/inspections/${encodeURIComponent(id)}`);
-  if (!response.ok) {
-    throw new Error(`Inspeksi tidak ditemukan (HTTP ${response.status})`);
-  }
-  return response.json();
-}
-
-export async function updateInspection(id, payload) {
-  const response = await fetch(`${API_BASE_URL}/inspections/${encodeURIComponent(id)}`, {
-    method: 'PATCH',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload),
-  });
-  if (!response.ok) {
-    throw new Error(`Gagal memperbarui inspeksi (HTTP ${response.status})`);
   }
   return response.json();
 }
@@ -66,7 +38,7 @@ export async function predictCrackImage(file, meta = {}) {
   formData.append('file', file);
   if (meta.structure) formData.append('structure', meta.structure);
   if (meta.category) formData.append('category', meta.category);
-  if (meta.inspector) formData.append('inspector', meta.inspector);
+  if (meta.force) formData.append('force', 'true');
 
   const response = await fetch(`${API_BASE_URL}/predict`, {
     method: 'POST',
@@ -75,13 +47,17 @@ export async function predictCrackImage(file, meta = {}) {
 
   if (!response.ok) {
     let message = `Gagal memproses gambar (HTTP ${response.status})`;
+    let code = '';
     try {
       const err = await response.json();
-      if (err?.detail) message = err.detail;
+      if (typeof err?.detail === 'string') message = err.detail;
+      code = err?.code || '';
     } catch {
       // ignore non-JSON error body
     }
-    throw new Error(message);
+    const error = new Error(message);
+    error.code = code;
+    throw error;
   }
 
   return response.json();

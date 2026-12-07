@@ -47,6 +47,22 @@
   display: none;
 }
 
+@media print {
+  .mainWrap,
+  .mainWrapCollapsed {
+    margin-left: 0;
+  }
+
+  .content {
+    max-width: none;
+    padding: 0;
+  }
+
+  .offlineBanner {
+    display: none;
+  }
+}
+
 @media (max-width: 900px) {
   .mainWrap,
   .mainWrapCollapsed {

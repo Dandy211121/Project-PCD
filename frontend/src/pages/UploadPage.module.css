@@ -232,3 +232,29 @@
     row-gap: var(--space-3);
   }
 }
+
+.rejected {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3) var(--space-5);
+  margin-top: var(--space-4);
+  padding: var(--space-4);
+  border: 1px solid var(--sev-kritis-border);
+  border-left: 4px solid var(--sev-kritis);
+  background-color: var(--sev-kritis-bg);
+  color: var(--sev-kritis-text);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.rejected p {
+  margin: 2px 0 0;
+}
+
+.rejectedActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}

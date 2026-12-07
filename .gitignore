@@ -25,3 +25,14 @@ skills-lock.json
 Thumbs.db
 .env
 .env.local
+
+# Dataset training (gambar besar, jangan di-commit)
+dataset/
+*.split.json
+
+# Unduhan dataset mentah: simpan folder & petunjuk, abaikan isinya
+**/dataset_mentah/*/*
+!**/dataset_mentah/*/BACA_SAYA.txt
+!**/dataset_mentah/foto_sendiri/*/
+**/dataset_mentah/foto_sendiri/*/*
+!**/dataset_mentah/foto_sendiri/*/.gitkeep
