@@ -28,6 +28,7 @@ Thumbs.db
 
 # Dataset training (gambar besar, jangan di-commit)
 dataset/
+dataset.zip
 *.split.json
 
 # Unduhan dataset mentah: simpan folder & petunjuk, abaikan isinya

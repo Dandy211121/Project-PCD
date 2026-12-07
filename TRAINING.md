@@ -4,12 +4,12 @@ Panduan singkat untuk melatih ulang model pendeteksi retak supaya lebih akurat.
 
 ## Target
 
-| Foto                                                                 | Hasil yang benar                                       |
-| -------------------------------------------------------------------- | ------------------------------------------------------ |
-| Tembok **mulus** (cat polos, beton halus)                            | Tidak ada retakan                                      |
+| Foto                                                                       | Hasil yang benar                                             |
+| -------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| Tembok **mulus** (cat polos, beton halus)                            | Tidak ada retakan                                            |
 | Tembok **bermotif** (bata, keramik, batu alam, wallpaper, garis cat) | Tidak ada retakan, garis pola **tidak** dihitung retak |
-| Tembok **retak / mengelupas / spalling**                             | Retak                                                  |
-| Foto **bukan tembok**                                                | Ditolak                                                |
+| Tembok **retak / mengelupas / spalling**                             | Retak                                                        |
+| Foto **bukan tembok**                                                | Ditolak                                                      |
 
 **Kenapa perlu training ulang?** Hasil audit model sekarang:
 
@@ -39,16 +39,16 @@ backend/dataset_mentah/
 └── foto_sendiri/     ⭐ foto kamu sendiri (subfolder 0_, 1_, 2_, 3_)
 ```
 
-| Folder | Unduh dari | Yang harus terlihat setelah diekstrak |
-|---|---|---|
-| `bd3/` | [Kaggle BD3](https://www.kaggle.com/datasets/praveenkottari/bd3-dataset-for-building-defect-detection) (perlu login Kaggle) | folder `Algae`, `major crack`, `minor crack`, `normal`, `peeling`, `spalling`, `stain` |
-| `masonry/` | [GitHub Dais dkk.](https://github.com/dimitrisdais/crack_detection_CNN_masonry) → Code → Download ZIP | `dataset/crack_detection_224_images` dan `..._masks` |
-| `metricea/` | [Mendeley Metricéa Lab 380](https://data.mendeley.com/datasets/cmcx9kvr68) → Download All | `Cracked`, `Uncracked` |
-| `concrete_crack/` | [Mendeley Concrete Crack](https://data.mendeley.com/datasets/5y9wdsg2zt/2) → Download All | `Positive`, `Negative` |
-| `sdnet2018/` | [USU SDNET2018](https://digitalcommons.usu.edu/all_datasets/48) | `D`, `P`, `W` (berisi `CD/UD`, `CP/UP`, `CW/UW`) |
-| `minc2500/` | [MINC](http://minc.cs.cornell.edu/) → `minc-2500.tar.gz` | `images/brick`, `images/tile`, … |
-| `dtd/` | [Oxford DTD](https://www.robots.ox.ac.uk/~vgg/data/dtd/) → `dtd-r1.0.1.tar.gz` | `images/striped`, `images/grid`, … |
-| `coco/` | [COCO val2017](http://images.cocodataset.org/zips/val2017.zip) (±1 GB) | `val2017/*.jpg` |
+| Folder              | Unduh dari                                                                                                                 | Yang harus terlihat setelah diekstrak                                                                |
+| ------------------- | -------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `bd3/`            | [Kaggle BD3](https://www.kaggle.com/datasets/praveenkottari/bd3-dataset-for-building-defect-detection) (perlu login Kaggle) | folder `Algae`, `major crack`, `minor crack`, `normal`, `peeling`, `spalling`, `stain` |
+| `masonry/`        | [GitHub Dais dkk.](https://github.com/dimitrisdais/crack_detection_CNN_masonry) → Code → Download ZIP                     | `dataset/crack_detection_224_images` dan `..._masks`                                             |
+| `metricea/`       | [Mendeley Metricéa Lab 380](https://data.mendeley.com/datasets/cmcx9kvr68) → Download All                                 | `Cracked`, `Uncracked`                                                                           |
+| `concrete_crack/` | [Mendeley Concrete Crack](https://data.mendeley.com/datasets/5y9wdsg2zt/2) → Download All                                  | `Positive`, `Negative`                                                                           |
+| `sdnet2018/`      | [USU SDNET2018](https://digitalcommons.usu.edu/all_datasets/48)                                                             | `D`, `P`, `W` (berisi `CD/UD`, `CP/UP`, `CW/UW`)                                         |
+| `minc2500/`       | [MINC](http://minc.cs.cornell.edu/) → `minc-2500.tar.gz`                                                                 | `images/brick`, `images/tile`, …                                                                |
+| `dtd/`            | [Oxford DTD](https://www.robots.ox.ac.uk/~vgg/data/dtd/) → `dtd-r1.0.1.tar.gz`                                           | `images/striped`, `images/grid`, …                                                              |
+| `coco/`           | [COCO val2017](http://images.cocodataset.org/zips/val2017.zip) (±1 GB)                                                     | `val2017/*.jpg`                                                                                    |
 
 **Tidak harus semua diunduh.** Minimal: **BD3, masonry, MINC, COCO**, ditambah foto sendiri.
 Dataset yang tidak diunduh otomatis dilewati.
@@ -78,6 +78,7 @@ backend/dataset/
 ```
 
 Yang dilakukan skrip secara otomatis:
+
 - Setiap foto dimasukkan ke kelas yang benar (tabel di bawah).
 - **Foto lapangan (BD3, masonry, Metricéa, foto sendiri) dipakai semua.**
 - Kuota sisanya diisi acak dan merata dari dataset lain, **maksimal 3.500 per kelas** supaya seimbang.
@@ -85,14 +86,15 @@ Yang dilakukan skrip secara otomatis:
 - Label masonry diambil dari **mask**: ada retakan → retak, mask kosong → bata tanpa retak.
 - Folder `dataset_mentah` tidak diubah (file hanya disalin).
 
-| Kelas | Diambil dari |
-|---|---|
-| `0_normal_smooth` | BD3 *normal* · Metricéa *Uncracked* · Concrete Crack *Negative* · SDNET *UW* · MINC *painted*, *polishedstone* |
-| `1_texture_porous` | Masonry tanpa retak · BD3 *Algae*, *stain* · MINC *brick*, *tile*, *wallpaper*, *stone* · DTD motif · SDNET *UD*, *UP* |
-| `2_crack` | BD3 *major/minor crack*, *peeling*, *spalling* · Masonry retak · Metricéa *Cracked* · Concrete Crack *Positive* · SDNET *CW*, *CD*, *CP* |
-| `3_bukan_dinding` | COCO |
+| Kelas                | Diambil dari                                                                                                                                                  |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `0_normal_smooth`  | BD3 *normal* · Metricéa *Uncracked* · Concrete Crack *Negative* · SDNET *UW* · MINC *painted*, *polishedstone*                               |
+| `1_texture_porous` | Masonry tanpa retak · BD3 *Algae*, *stain* · MINC *brick*, *tile*, *wallpaper*, *stone* · DTD motif · SDNET *UD*, *UP*                    |
+| `2_crack`          | BD3 *major/minor crack*, *peeling*, *spalling* · Masonry retak · Metricéa *Cracked* · Concrete Crack *Positive* · SDNET *CW*, *CD*, *CP* |
+| `3_bukan_dinding`  | COCO                                                                                                                                                          |
 
 Opsi tambahan:
+
 ```powershell
 python prepare_dataset.py --per-kelas 5000   # ubah jumlah maksimum per kelas
 python prepare_dataset.py --bersihkan        # kosongkan dataset/ lalu susun ulang
@@ -152,8 +154,8 @@ Yang perlu dilihat di confusion matrix:
 - **Baris `1_texture_porous`, kolom `2_crack`** = tembok bermotif yang salah dianggap retak. Harus **sekecil mungkin**.
 - **Baris `2_crack`, kolom selain `2_crack`** = retakan yang terlewat.
 
-| Target                                    | Nilai |
-| ----------------------------------------- | ----- |
+| Target                                    | Nilai  |
+| ----------------------------------------- | ------ |
 | Akurasi test                              | ≥ 90% |
 | Tembok mulus/bermotif yang dianggap retak | ≤ 5%  |
 | Retakan yang terlewat                     | ≤ 10% |
@@ -210,11 +212,11 @@ Walaupun modelnya belum sempurna, aplikasi sudah punya pengaman berbasis PCD:
 
 ## Masalah umum
 
-| Masalah                           | Solusi                                                               |
-| --------------------------------- | -------------------------------------------------------------------- |
-| Memori penuh / `out of memory`    | Tambahkan `--batch-size 16`                                          |
-| Training sangat lambat            | Pakai Google Colab dengan GPU                                        |
-| `Data train/val kosong`           | Cek nama folder dan isi `backend/dataset/`                           |
+| Masalah                           | Solusi                                                                 |
+| --------------------------------- | ---------------------------------------------------------------------- |
+| Memori penuh / `out of memory`  | Tambahkan `--batch-size 16`                                          |
+| Training sangat lambat            | Pakai Google Colab dengan GPU                                          |
+| `Data train/val kosong`         | Cek nama folder dan isi `backend/dataset/`                           |
 | Bata/keramik masih dianggap retak | Tambah foto bata/keramik tanpa retak ke `1_texture_porous`           |
 | Retakan masih terlewat            | Tambah foto retak lapangan (BD3, Masonry, foto sendiri) ke `2_crack` |
 | Error saat aplikasi memuat model  | Pastikan `MODEL_PATH` benar, lalu restart backend                    |

@@ -37,21 +37,35 @@ export const SEVERITY_META = {
   },
 };
 
+export const SEVERITY_RANK = {
+  kritis: 4,
+  berat: 3,
+  sedang: 2,
+  ringan: 1,
+  normal: 0,
+};
+
+export const FEEDBACK_CLASSES = [
+  { key: '0_normal_smooth', label: 'Tembok mulus (Normal)' },
+  { key: '1_texture_porous', label: 'Tembok bermotif / bertekstur (Bukan retak)' },
+  { key: '2_crack', label: 'Retak / mengelupas / spalling' },
+  { key: '3_bukan_dinding', label: 'Bukan foto dinding' },
+];
+
+export const STRUCTURE_CATEGORIES = ['Beton', 'Jembatan', 'Dinding', 'Jalan'];
+
 export function isCrack(inspection) {
   return !(inspection?.predicted_class || '').toLowerCase().includes('tidak ada retakan');
 }
 
-/** Tembok bermotif (bata, keramik, wallpaper): garis polanya tidak dihitung sebagai retakan. */
 export function isPatternWall(inspection) {
   return (inspection?.predicted_class || '').toLowerCase().includes('pola tembok');
 }
 
-/** Tidak terdeteksi retak, tetapi ada tanda yang membuat hasilnya belum pasti. */
 export function needsCheck(inspection) {
   return !isCrack(inspection) && !isPatternWall(inspection) && Boolean(inspection?.review_flag);
 }
 
-/** Label kondisi singkat untuk tampilan: "Retak" / "Tidak ada retakan". */
 export function conditionLabel(inspection) {
   const cls = inspection?.predicted_class || '';
   if (needsCheck(inspection)) return 'Perlu dicek langsung';

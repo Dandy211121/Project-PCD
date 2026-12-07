@@ -51,11 +51,11 @@ def _contains_not(word, *excluded):
 # Kelas None = sengaja tidak dipakai.
 SOURCES = {
     "foto_sendiri": {"priority": True, "rules": [(_exact(k), k) for k in CLASSES]},
-    # Folder kelas BD3 (Kaggle): Algae, major crack, minor crack, normal, peeling, spalling, stain
+    # Folder kelas BD3 (Kaggle): Algae, major crack, minor crack, normal/plain, peeling, spalling, stain
     "bd3": {
         "priority": True,
         "rules": [
-            (_exact("normal"), N),
+            (_exact("normal", "plain"), N),
             (_exact("algae", "stain"), T),
             (_exact("major crack", "minor crack", "major_crack", "minor_crack", "peeling", "spalling"), C),
         ],
@@ -64,7 +64,10 @@ SOURCES = {
     "masonry": {"priority": True, "rules": []},
     "metricea": {
         "priority": True,
-        "rules": [(_contains("uncrack"), N), (_contains_not("crack", "uncrack"), C)],
+        "rules": [
+            (_contains("uncrack", "non_crack", "non-crack", "non crack", "noncrack"), N),
+            (_contains_not("crack", "uncrack", "non_crack", "non-crack", "non crack", "noncrack"), C),
+        ],
     },
     "concrete_crack": {
         "priority": False,

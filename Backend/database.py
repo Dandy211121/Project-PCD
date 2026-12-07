@@ -7,6 +7,15 @@ from typing import Any
 DB_PATH = Path(__file__).parent / "inspections.db"
 UPLOADS_DIR = Path(__file__).parent / "uploads"
 
+_MIGRATIONS = [
+    ("overlay_filename", "TEXT NOT NULL DEFAULT ''"),
+    ("crack_ratio", "REAL NOT NULL DEFAULT 0"),
+    ("review_flag", "TEXT NOT NULL DEFAULT ''"),
+    ("crack_count", "INTEGER NOT NULL DEFAULT 0"),
+    ("cracks_json", "TEXT NOT NULL DEFAULT '[]'"),
+    ("user_feedback", "TEXT NOT NULL DEFAULT ''"),
+]
+
 
 def get_connection() -> sqlite3.Connection:
     conn = sqlite3.connect(DB_PATH)
@@ -35,36 +44,37 @@ def init_db() -> None:
                 crack_ratio REAL NOT NULL DEFAULT 0,
                 review_flag TEXT NOT NULL DEFAULT '',
                 status TEXT NOT NULL DEFAULT 'Baru',
-                notes TEXT NOT NULL DEFAULT ''
+                crack_count INTEGER NOT NULL DEFAULT 0,
+                cracks_json TEXT NOT NULL DEFAULT '[]',
+                user_feedback TEXT NOT NULL DEFAULT ''
             )
             """
         )
-        # Migrasi aman jika database sudah ada sebelumnya
         cols = {
             row["name"]
             for row in conn.execute("PRAGMA table_info(inspections)").fetchall()
         }
-        if "overlay_filename" not in cols:
-            conn.execute(
-                "ALTER TABLE inspections ADD COLUMN overlay_filename TEXT NOT NULL DEFAULT ''"
-            )
-        if "crack_ratio" not in cols:
-            conn.execute(
-                "ALTER TABLE inspections ADD COLUMN crack_ratio REAL NOT NULL DEFAULT 0"
-            )
-        if "review_flag" not in cols:
-            conn.execute(
-                "ALTER TABLE inspections ADD COLUMN review_flag TEXT NOT NULL DEFAULT ''"
-            )
+        for col_name, col_def in _MIGRATIONS:
+            if col_name not in cols:
+                conn.execute(f"ALTER TABLE inspections ADD COLUMN {col_name} {col_def}")
         conn.commit()
 
 
 def _row_to_dict(row: sqlite3.Row) -> dict[str, Any]:
     data = dict(row)
-    data["probabilities"] = json.loads(data.pop("probabilities_json", "{}"))
+    data["probabilities"] = json.loads(data.pop("probabilities_json", "{}") or "{}")
+    data["cracks"] = json.loads(data.pop("cracks_json", "[]") or "[]")
     data["image_url"] = f"/uploads/{data['image_filename']}"
     overlay_file = data.get("overlay_filename", "")
     data["overlay_url"] = f"/uploads/{overlay_file}" if overlay_file else ""
+    fb_raw = data.get("user_feedback", "")
+    if fb_raw:
+        try:
+            data["feedback"] = json.loads(fb_raw)
+        except json.JSONDecodeError:
+            data["feedback"] = {"correct_class": fb_raw}
+    else:
+        data["feedback"] = None
     return data
 
 
@@ -97,6 +107,8 @@ def insert_inspection(
     probabilities: dict[str, float],
     crack_ratio: float = 0.0,
     review_flag: str = "",
+    crack_count: int = 0,
+    cracks: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     now = datetime.now()
     date_str = now.strftime("%Y-%m-%d")
@@ -108,8 +120,9 @@ def insert_inspection(
             INSERT INTO inspections (
                 id, structure, category, inspector, date, created_at,
                 image_filename, overlay_filename, predicted_class, severity, confidence,
-                probabilities_json, crack_ratio, review_flag, status, notes
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Baru', '')
+                probabilities_json, crack_ratio, review_flag, status,
+                crack_count, cracks_json, user_feedback
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Baru', ?, ?, '')
             """,
             (
                 inspection_id,
@@ -126,6 +139,8 @@ def insert_inspection(
                 json.dumps(probabilities),
                 crack_ratio,
                 review_flag,
+                crack_count,
+                json.dumps(cracks or []),
             ),
         )
         conn.commit()
@@ -151,6 +166,42 @@ def get_inspection(inspection_id: str) -> dict[str, Any] | None:
     return _row_to_dict(row) if row else None
 
 
+def update_inspection(
+    inspection_id: str,
+    *,
+    structure: str | None = None,
+    category: str | None = None,
+    inspector: str | None = None,
+) -> dict[str, Any] | None:
+    """Perbarui metadata inspeksi (nama struktur, kategori, inspektur)."""
+    fields: list[str] = []
+    values: list[Any] = []
+    if structure is not None:
+        fields.append("structure = ?")
+        values.append(structure)
+    if category is not None:
+        fields.append("category = ?")
+        values.append(category)
+    if inspector is not None:
+        fields.append("inspector = ?")
+        values.append(inspector)
+
+    if not fields:
+        return get_inspection(inspection_id)
+
+    values.append(inspection_id)
+    with get_connection() as conn:
+        conn.execute(
+            f"UPDATE inspections SET {', '.join(fields)} WHERE id = ?",
+            values,
+        )
+        conn.commit()
+        row = conn.execute(
+            "SELECT * FROM inspections WHERE id = ?", (inspection_id,)
+        ).fetchone()
+    return _row_to_dict(row) if row else None
+
+
 def update_analysis(
     inspection_id: str,
     *,
@@ -161,6 +212,8 @@ def update_analysis(
     probabilities: dict[str, float],
     crack_ratio: float,
     review_flag: str,
+    crack_count: int = 0,
+    cracks: list[dict[str, Any]] | None = None,
 ) -> None:
     """Timpa hasil analisis (dipakai skrip reanalyze.py)."""
     with get_connection() as conn:
@@ -168,7 +221,8 @@ def update_analysis(
             """
             UPDATE inspections
             SET overlay_filename = ?, predicted_class = ?, severity = ?,
-                confidence = ?, probabilities_json = ?, crack_ratio = ?, review_flag = ?
+                confidence = ?, probabilities_json = ?, crack_ratio = ?, review_flag = ?,
+                crack_count = ?, cracks_json = ?
             WHERE id = ?
             """,
             (
@@ -179,10 +233,26 @@ def update_analysis(
                 json.dumps(probabilities),
                 crack_ratio,
                 review_flag,
+                crack_count,
+                json.dumps(cracks or []),
                 inspection_id,
             ),
         )
         conn.commit()
+
+
+def update_feedback(inspection_id: str, feedback: dict[str, Any]) -> dict[str, Any] | None:
+    """Simpan koreksi label dari pengguna untuk bahan retraining."""
+    with get_connection() as conn:
+        conn.execute(
+            "UPDATE inspections SET user_feedback = ? WHERE id = ?",
+            (json.dumps(feedback), inspection_id),
+        )
+        conn.commit()
+        row = conn.execute(
+            "SELECT * FROM inspections WHERE id = ?", (inspection_id,)
+        ).fetchone()
+    return _row_to_dict(row) if row else None
 
 
 def delete_inspection(inspection_id: str) -> bool:
@@ -202,4 +272,3 @@ def delete_inspection(inspection_id: str) -> bool:
         if overlay_path.exists():
             overlay_path.unlink(missing_ok=True)
     return True
-

@@ -4,11 +4,13 @@ import {
   IconDetail,
   IconInspeksi,
   IconLaporan,
+  IconRingkasan,
   IconUpload,
 } from '../ui/Icons';
 import styles from './Sidebar.module.css';
 
 const NAV_ITEMS = [
+  { id: 'ringkasan', label: 'Ringkasan', icon: IconRingkasan },
   { id: 'upload', label: 'Unggah', icon: IconUpload },
   { id: 'hasil', label: 'Hasil', icon: IconDetail },
   { id: 'laporan', label: 'Laporan', icon: IconLaporan },
@@ -39,6 +41,7 @@ export function Sidebar({
 
   return (
     <aside
+      id="navigasi-utama"
       className={`${styles.sidebar} ${collapsed ? styles.collapsed : ''} ${mobileOpen ? styles.mobileOpen : ''}`}
       aria-label="Navigasi utama"
     >

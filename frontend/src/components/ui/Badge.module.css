@@ -33,29 +33,3 @@
 .sevLabel {
   line-height: 15px;
 }
-
-.status {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  font-size: 13px;
-  color: var(--text-secondary);
-  white-space: nowrap;
-}
-
-.statusMark {
-  width: 8px;
-  height: 8px;
-  border: 1.5px solid var(--text-muted);
-  background: transparent;
-}
-
-.review .statusMark {
-  border-color: var(--accent);
-  background: linear-gradient(90deg, var(--accent) 50%, transparent 50%);
-}
-
-.done .statusMark {
-  border-color: var(--sev-ringan);
-  background: var(--sev-ringan);
-}

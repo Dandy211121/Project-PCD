@@ -1,7 +1,0 @@
-Foto kamu sendiri  (SANGAT DISARANKAN)
-Taruh foto langsung di subfolder yang sesuai:
-  0_normal_smooth   tembok mulus tanpa retak
-  1_texture_porous  tembok bertekstur/bermotif tanpa retak (bata, keramik, batu, wallpaper)
-  2_crack           tembok retak / mengelupas / spalling
-  3_bukan_dinding   foto selain tembok
-Semua foto di sini selalu dipakai (tidak diambil acak).

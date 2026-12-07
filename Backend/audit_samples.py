@@ -18,7 +18,7 @@ from pathlib import Path
 from PIL import Image, ImageOps
 
 from analysis import analyze_image
-from model_loader import load_resnet18_model
+from model_loader import DISPLAY_NAMES, NOT_A_WALL_CLASS_KEY, load_resnet18_model
 from photo_gate import PhotoGate
 
 IMAGE_EXTS = {".jpg", ".jpeg", ".png", ".bmp", ".webp"}
@@ -48,7 +48,12 @@ def main() -> int:
             got, detail = "ditolak", ""
         else:
             r = analyze_image(model, image, tmp / "overlay.png")
-            got = "tidak retak" if "tidak ada retakan" in r["predicted_class"].lower() else "retak"
+            if r["predicted_class"] == DISPLAY_NAMES[NOT_A_WALL_CLASS_KEY]:
+                got = "ditolak"
+            elif "tidak ada retakan" in r["predicted_class"].lower():
+                got = "tidak retak"
+            else:
+                got = "retak"
             detail = (f"{r['predicted_class']} {r['confidence'] * 100:.0f}% | "
                       f"area PCD {r['crack_ratio'] * 100:.1f}% | {r['severity']}")
         ok = got == expected(f.name)

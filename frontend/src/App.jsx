@@ -3,17 +3,53 @@ import { AppShell } from './components/layout/AppShell';
 import { ToastContainer } from './components/ui/Toast';
 import { HasilPage } from './pages/HasilPage';
 import { LaporanPage } from './pages/LaporanPage';
+import { RingkasanPage } from './pages/RingkasanPage';
 import { RiwayatPage } from './pages/RiwayatPage';
 import { UploadPage } from './pages/UploadPage';
 import { checkBackendHealth, fetchInspections } from './services/api';
 
+const PAGES = ['ringkasan', 'upload', 'hasil', 'laporan', 'riwayat'];
+const PAGE_TITLES = {
+  ringkasan: 'Ringkasan',
+  upload: 'Unggah foto',
+  hasil: 'Hasil',
+  laporan: 'Laporan',
+  riwayat: 'Riwayat',
+};
+
+/** Halaman aktif disimpan di URL (#/hasil/INS-...) agar refresh dan tombol Kembali bekerja. */
+function parseHash() {
+  const [page, id] = window.location.hash.replace(/^#\/?/, '').split('/');
+  return {
+    page: PAGES.includes(page) ? page : 'upload',
+    id: id ? decodeURIComponent(id) : null,
+  };
+}
+
 export default function App() {
-  const [activePage, setActivePage] = useState('upload');
-  const [selectedId, setSelectedId] = useState(null);
+  const [route, setRoute] = useState(parseHash);
   const [toasts, setToasts] = useState([]);
   const [backendOnline, setBackendOnline] = useState(null);
   const [inspections, setInspections] = useState([]);
   const [loadingData, setLoadingData] = useState(true);
+
+  const activePage = route.page;
+  const selectedId = route.id;
+
+  useEffect(() => {
+    const onHashChange = () => setRoute(parseHash());
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
+  }, []);
+
+  useEffect(() => {
+    document.title = `${PAGE_TITLES[activePage]} · StrukturScan`;
+  }, [activePage]);
+
+  const navigate = useCallback((page, id = null) => {
+    const next = id ? `#/${page}/${encodeURIComponent(id)}` : `#/${page}`;
+    if (window.location.hash !== next) window.location.hash = next;
+  }, []);
 
   const refreshData = useCallback(async () => {
     try {
@@ -67,23 +103,38 @@ export default function App() {
     [inspections, selectedId]
   );
 
-  const openResult = useCallback((id) => {
-    setSelectedId(id);
-    setActivePage('hasil');
-  }, []);
+  const openResult = useCallback((id) => navigate('hasil', id), [navigate]);
+
+  // Menu samping: Hasil dan Laporan tetap membawa hasil yang sedang dipilih
+  const handleNavigate = useCallback(
+    (page) => navigate(page, page === 'hasil' || page === 'laporan' ? selected?.id : null),
+    [navigate, selected]
+  );
 
   const renderPage = (page) => {
     switch (page) {
+      case 'ringkasan':
+        return (
+          <RingkasanPage
+            inspections={inspections}
+            isLoading={loadingData}
+            onOpen={openResult}
+            onGoUpload={() => navigate('upload')}
+            onGoRiwayat={() => navigate('riwayat')}
+          />
+        );
       case 'hasil':
         return (
           <HasilPage
             inspection={selected}
-            onGoUpload={() => setActivePage('upload')}
-            onGoReport={() => setActivePage('laporan')}
+            inspections={inspections}
+            onOpen={openResult}
+            onGoUpload={() => navigate('upload')}
+            onGoReport={() => navigate('laporan', selected?.id)}
+            onUpdated={refreshData}
             onDeleted={async () => {
-              setSelectedId(null);
               await refreshData();
-              setActivePage('riwayat');
+              navigate('riwayat');
             }}
             onNotify={notify}
           />
@@ -93,8 +144,8 @@ export default function App() {
           <LaporanPage
             inspections={inspections}
             inspection={selected}
-            onSelect={setSelectedId}
-            onGoUpload={() => setActivePage('upload')}
+            onSelect={(id) => navigate('laporan', id)}
+            onGoUpload={() => navigate('upload')}
           />
         );
       case 'riwayat':
@@ -103,7 +154,7 @@ export default function App() {
             inspections={inspections}
             isLoading={loadingData}
             onOpen={openResult}
-            onGoUpload={() => setActivePage('upload')}
+            onGoUpload={() => navigate('upload')}
           />
         );
       case 'upload':
@@ -112,8 +163,10 @@ export default function App() {
           <UploadPage
             onUploaded={async (id) => {
               await refreshData();
-              openResult(id);
+              if (id) openResult(id);
             }}
+            onBatchDone={refreshData}
+            onOpen={openResult}
             onNotify={notify}
           />
         );
@@ -124,7 +177,7 @@ export default function App() {
     <>
       <AppShell
         activePage={activePage}
-        onNavigate={setActivePage}
+        onNavigate={handleNavigate}
         backendOnline={backendOnline}
         renderPage={renderPage}
       />

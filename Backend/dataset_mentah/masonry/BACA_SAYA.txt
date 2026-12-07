@@ -1,6 +1,4 @@
-Masonry Crack - tembok bata (Dais dkk. 2021)  (PALING PENTING)
-Unduh : https://github.com/dimitrisdais/crack_detection_CNN_masonry
-        (Code > Download ZIP)
-Taruh : ekstrak ZIP ke folder ini. Harus ada folder
-        dataset/crack_detection_224_images dan dataset/crack_detection_224_masks.
-Dipakai: label diambil dari mask -> mask ada retak = retak | mask kosong = bata tanpa retak (bermotif)
+Concrete Crack Images for Classification (Ozgenel)
+Unduh : https://data.mendeley.com/datasets/5y9wdsg2zt/2  (tombol Download All)
+Taruh : ekstrak sampai terlihat folder Positive dan Negative di dalam folder ini.
+Dipakai: Negative -> mulus | Positive -> retak

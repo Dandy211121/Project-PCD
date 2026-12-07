@@ -3,6 +3,27 @@
   background-color: var(--bg);
 }
 
+.skip {
+  position: fixed;
+  top: var(--space-2);
+  left: var(--space-2);
+  z-index: calc(var(--z-toast) + 10);
+  padding: var(--space-3) var(--space-4);
+  background-color: var(--text-primary);
+  color: #fff;
+  font-weight: 500;
+  text-decoration: none;
+  transform: translateY(-200%);
+}
+
+.skip:focus-visible {
+  transform: translateY(0);
+}
+
+.content:focus {
+  outline: none;
+}
+
 .mainWrap {
   min-width: 0;
   min-height: 100vh;

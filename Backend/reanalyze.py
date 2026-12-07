@@ -1,11 +1,6 @@
 """Analisis ulang semua inspeksi lama dengan pipeline yang sudah diperbaiki.
 
-Data lama tersimpan dengan label kelas yang salah (mis. "Retak Berat" padahal
-model memprediksi kelas 2_crack) dan confidence buatan. Skrip ini menjalankan
-ulang model + PCD pada gambar asli di folder uploads/ dan menimpa hasilnya.
-Data lain (struktur, inspektur, status, catatan) tidak diubah.
-
-Jalankan dari folder backend (venv aktif), sebaiknya backup inspections.db dulu:
+Jalankan dari folder Backend (venv aktif):
     python reanalyze.py
 """
 
@@ -37,8 +32,8 @@ def main() -> None:
             (UPLOADS_DIR / old_overlay).unlink(missing_ok=True)
 
         print(
-            f"{row['id']}: {row['predicted_class']} ({row['confidence']:.2%}, {row['severity']})"
-            f"  ->  {result['predicted_class']} ({result['confidence']:.2%}, {result['severity']})"
+            f"{row['id']}: {result['predicted_class']} ({result['confidence']:.2%}, "
+            f"{result['severity']}, {result['crack_count']} retakan)"
             + (f"  [VERIFIKASI: {result['review_flag']}]" if result["review_flag"] else "")
         )
 

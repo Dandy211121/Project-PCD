@@ -32,14 +32,3 @@ export function SeverityBadge({ severity, predictedClass = '', className = '' })
     </span>
   );
 }
-
-export function StatusBadge({ status, className = '' }) {
-  const tone =
-    status === 'Selesai' ? 'done' : status === 'Ditinjau' ? 'review' : 'new';
-  return (
-    <span className={`${styles.status} ${styles[tone]} ${className}`}>
-      <span className={styles.statusMark} aria-hidden="true" />
-      {status}
-    </span>
-  );
-}

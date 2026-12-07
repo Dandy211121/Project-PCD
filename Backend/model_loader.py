@@ -7,13 +7,13 @@ from PIL import Image
 from torchvision import models, transforms
 
 # Sesuaikan konfigurasi ini dengan setup training ResNet-18 Anda
-MODEL_PATH = Path(__file__).parent / "weights" / "resnet18_3kelas_best.pth"
+MODEL_PATH = Path(__file__).parent / "weights" / "resnet18_v2.pth"
 INPUT_SIZE = 224
 
 # Urutan kelas HARUS sama dengan urutan saat training (ImageFolder = urut abjad
 # nama folder). Nilai ini hanya cadangan: bila checkpoint menyimpan
 # "class_names", daftar dari checkpoint yang dipakai (lihat load_resnet18_model).
-DEFAULT_CLASS_KEYS = ["0_normal_smooth", "1_texture_porous", "2_crack"]
+DEFAULT_CLASS_KEYS = ["0_normal_smooth", "1_texture_porous", "2_crack", "3_bukan_dinding"]
 CLASS_KEYS: list[str] = list(DEFAULT_CLASS_KEYS)
 
 # Nama tampilan untuk UI. Model ini TIDAK membedakan retak ringan/sedang/berat;

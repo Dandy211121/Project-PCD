@@ -1,5 +1,11 @@
 import { formatPercent, isCrack, isPatternWall, needsCheck } from './severity';
 
+function metricText(inspection) {
+  const count = inspection?.crack_count || 0;
+  const countStr = count > 1 ? `${count} garis retakan terpisah, ` : '';
+  return `${countStr}sekitar ${formatPercent(inspection?.crack_ratio)} dari luas foto`;
+}
+
 const PLANS = {
   normal: {
     title: 'Kondisi baik',
@@ -36,8 +42,8 @@ const PLANS = {
   ringan: {
     title: 'Retak ringan',
     timeframe: 'Pantau setiap 6 bulan',
-    explanation: (area) =>
-      `Terlihat retak halus di permukaan (sekitar ${area} dari foto). Retak seperti ini biasanya hanya di lapisan luar dan belum mengganggu kekuatan struktur.`,
+    explanation: (metric) =>
+      `Terlihat retak halus di permukaan (${metric}). Retak seperti ini biasanya hanya di lapisan luar dan belum mengganggu kekuatan struktur.`,
     advice: [
       'Bersihkan permukaan, lalu tutup retakan dengan cat elastomer atau plamir.',
       'Tandai ujung retakan dan foto ulang dalam 6 bulan untuk melihat apakah memanjang.',
@@ -46,8 +52,8 @@ const PLANS = {
   sedang: {
     title: 'Retak sedang',
     timeframe: 'Perbaiki dalam 1–3 bulan',
-    explanation: (area) =>
-      `Retakan mulai terbuka (sekitar ${area} dari foto). Air bisa masuk lewat celah ini dan lama-lama merusak besi tulangan di dalamnya.`,
+    explanation: (metric) =>
+      `Retakan mulai terbuka (${metric}). Air bisa masuk lewat celah ini dan lama-lama merusak besi tulangan di dalamnya.`,
     advice: [
       'Tutup celah dengan sealant poliuretan atau mortar epoxy.',
       'Pastikan tidak ada air yang merembes ke retakan.',
@@ -57,8 +63,8 @@ const PLANS = {
   berat: {
     title: 'Retak berat',
     timeframe: 'Perbaiki dalam 2–4 minggu',
-    explanation: (area) =>
-      `Retakan cukup lebar dan panjang (sekitar ${area} dari foto). Jika dibiarkan, kekuatan dan umur struktur bisa berkurang.`,
+    explanation: (metric) =>
+      `Retakan cukup lebar dan panjang (${metric}). Jika dibiarkan, kekuatan dan umur struktur bisa berkurang.`,
     advice: [
       'Minta tenaga ahli memeriksa kedalaman retakan.',
       'Isi retakan dengan injeksi epoxy bertekanan.',
@@ -68,8 +74,8 @@ const PLANS = {
   kritis: {
     title: 'Retak kritis',
     timeframe: 'Tangani segera (1–2 hari)',
-    explanation: (area) =>
-      `Retakan sangat luas (sekitar ${area} dari foto) dan bisa membahayakan struktur.`,
+    explanation: (metric) =>
+      `Retakan sangat luas (${metric}) dan bisa membahayakan struktur.`,
     advice: [
       'Batasi orang dan beban di sekitar area retakan.',
       'Segera hubungi insinyur struktur untuk pemeriksaan langsung.',
@@ -78,7 +84,6 @@ const PLANS = {
   },
 };
 
-/** Ringkasan hasil dalam bahasa sederhana: penjelasan, saran, dan batas waktu. */
 export function getResultGuide(inspection) {
   let key = 'normal';
   if (isCrack(inspection)) key = inspection?.severity || 'sedang';
@@ -89,7 +94,7 @@ export function getResultGuide(inspection) {
     key,
     title: plan.title,
     timeframe: plan.timeframe,
-    explanation: plan.explanation(formatPercent(inspection?.crack_ratio)),
+    explanation: plan.explanation(metricText(inspection)),
     advice: plan.advice,
     warning: inspection?.review_flag || '',
   };

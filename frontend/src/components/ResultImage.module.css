@@ -3,11 +3,16 @@
 }
 
 .box {
-  position: relative;
   display: flex;
   justify-content: center;
   background-color: var(--surface-subtle);
   border: 1px solid var(--border);
+}
+
+.stage {
+  position: relative;
+  display: inline-flex;
+  max-width: 100%;
 }
 
 .photo {
@@ -17,19 +22,15 @@
   object-fit: contain;
 }
 
-/* Overlay punya rasio yang sama dengan foto, jadi cukup ditumpuk dengan ukuran sama */
 .overlay {
   position: absolute;
-  top: 0;
-  left: 50%;
-  transform: translateX(-50%);
+  inset: 0;
+  width: 100%;
   height: 100%;
-  max-width: 100%;
-  object-fit: contain;
   pointer-events: none;
 }
 
-.caption {
+.controls {
   margin-top: var(--space-2);
 }
 
@@ -37,7 +38,21 @@
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
+  min-height: 32px;
   font-size: 14px;
   color: var(--text-secondary);
   cursor: pointer;
+}
+
+.toggle input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+@media (max-width: 900px) {
+  .toggle {
+    min-height: 44px;
+  }
 }
