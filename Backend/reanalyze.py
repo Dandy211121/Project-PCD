@@ -1,5 +1,8 @@
 """Analisis ulang semua inspeksi lama dengan pipeline yang sudah diperbaiki.
 
+Berguna setelah memperbarui bobot model ResNet-18 atau algoritma PCD agar
+seluruh catatan inspeksi di SQLite mendapatkan prediksi dan overlay terbaru.
+
 Jalankan dari folder Backend (venv aktif):
     python reanalyze.py
 """
@@ -14,6 +17,7 @@ from model_loader import load_resnet18_model
 
 
 def main() -> None:
+    """Memproses ulang semua foto yang tersimpan di database dan memperbarui overlay-nya."""
     init_db()
     model = load_resnet18_model()
     for row in list_inspections():
@@ -22,10 +26,12 @@ def main() -> None:
             print(f"{row['id']}: gambar tidak ditemukan, dilewati")
             continue
 
+        # Buka foto dengan orientasi EXIF benar lalu jalankan ulang pipeline AI + PCD
         image = ImageOps.exif_transpose(Image.open(image_path))
         overlay_filename = f"{row['id']}_{uuid4().hex[:8]}_edges.png"
         result = analyze_image(model, image, UPLOADS_DIR / overlay_filename)
 
+        # Perbarui record di SQLite dan hapus file overlay lama agar tidak menumpuk
         old_overlay = row.get("overlay_filename")
         update_analysis(row["id"], overlay_filename=overlay_filename, **result)
         if old_overlay and old_overlay != overlay_filename:

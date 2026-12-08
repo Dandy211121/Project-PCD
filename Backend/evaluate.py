@@ -24,12 +24,15 @@ from PIL import Image, ImageOps
 
 from model_loader import CHECKPOINT_META, CLASS_KEYS, load_resnet18_model, predict_image
 
+# Ekstensi gambar yang diikutsertakan saat memindai folder test
 IMAGE_EXTS = {".jpg", ".jpeg", ".png", ".bmp", ".webp", ".tif", ".tiff"}
 
 
 def collect_samples(root: Path) -> list[tuple[Path, int]]:
+    """Mengumpulkan daftar pasangan (path_file, indeks_kelas_asli) dari subfolder data test."""
     samples: list[tuple[Path, int]] = []
     found = {p.name for p in root.iterdir() if p.is_dir()}
+    # Laporkan folder yang namanya tidak terdaftar di CLASS_KEYS model
     unknown = found - set(CLASS_KEYS)
     if unknown:
         print(f"Peringatan: folder {sorted(unknown)} tidak dikenal, diabaikan.")
@@ -45,11 +48,13 @@ def collect_samples(root: Path) -> list[tuple[Path, int]]:
 
 
 def main() -> int:
+    """Menjalankan evaluasi model pada seluruh sampel test, mencetak metrik, dan opsional menyimpan JSON."""
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("test_dir", type=Path)
     parser.add_argument("--out", type=Path, help="Simpan hasil ke file JSON")
     args = parser.parse_args()
 
+    # Muat model ResNet-18 aktif dan kumpulkan daftar sampel test
     model = load_resnet18_model()
     samples = collect_samples(args.test_dir)
     if not samples:
@@ -60,6 +65,7 @@ def main() -> int:
     cm = np.zeros((n, n), dtype=int)  # baris = label asli, kolom = prediksi
     wrong: list[dict] = []
 
+    # Jalankan prediksi pada setiap gambar test dan catat confusion matrix serta daftar kesalahan
     for i, (path, true_idx) in enumerate(samples, 1):
         image = ImageOps.exif_transpose(Image.open(path))
         pred = predict_image(model, image)
@@ -75,6 +81,7 @@ def main() -> int:
         if i % 50 == 0:
             print(f"  {i}/{len(samples)} gambar diproses...")
 
+    # Hitung akurasi total serta precision, recall, dan F1-score untuk masing-masing kelas
     total = int(cm.sum())
     accuracy = float(np.trace(cm) / total)
 
@@ -92,6 +99,7 @@ def main() -> int:
         }
     macro_f1 = float(np.mean([v["f1"] for v in per_class.values()]))
 
+    # Cetak ringkasan hasil evaluasi dan confusion matrix ke terminal
     width = max(len(k) for k in CLASS_KEYS) + 2
     print(f"\nJumlah gambar test : {total}")
     print(f"Akurasi            : {accuracy * 100:.2f}%")
@@ -109,10 +117,12 @@ def main() -> int:
     for key, m in per_class.items():
         print(f"{key:<{width}}{m['precision']:>11.4f}{m['recall']:>9.4f}{m['f1']:>8.4f}{m['support']:>8}")
 
+    # Tampilkan 10 kesalahan prediksi dengan tingkat keyakinan tertinggi untuk bahan analisis error
     print(f"\nSalah klasifikasi: {len(wrong)} gambar")
     for w in sorted(wrong, key=lambda x: -x["confidence"])[:10]:
         print(f"  {w['label']} -> {w['prediksi']} ({w['confidence'] * 100:.1f}%)  {w['file']}")
 
+    # Simpan laporan lengkap ke file JSON bila argumen --out diberikan
     if args.out:
         args.out.write_text(json.dumps({
             "total": total,

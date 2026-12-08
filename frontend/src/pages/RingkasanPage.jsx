@@ -1,3 +1,8 @@
+/**
+ * Halaman Ringkasan (Dashboard): menampilkan statistik menyeluruh dari
+ * semua pemeriksaan yang tersimpan — kartu KPI, distribusi keparahan,
+ * breakdown per jenis struktur, grafik tren per tanggal, dan daftar prioritas tinggi.
+ */
 import React, { useMemo } from 'react';
 import { SeverityBadge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
@@ -14,12 +19,14 @@ import {
 import styles from './RingkasanPage.module.css';
 
 export function RingkasanPage({ inspections = [], isLoading = false, onOpen, onGoUpload, onGoRiwayat }) {
+  // Hitung seluruh metrik agregat (KPI, distribusi keparahan, kategori, tren, dan prioritas)
   const stats = useMemo(() => {
     const total = inspections.length;
     const cracks = inspections.filter((i) => isCrack(i));
     const urgent = cracks.filter((i) => i.severity === 'kritis' || i.severity === 'berat');
     const check = inspections.filter((i) => needsCheck(i));
 
+    // Hitung jumlah inspeksi per tingkat keparahan
     const sevCounts = {
       kritis: 0,
       berat: 0,
@@ -32,13 +39,14 @@ export function RingkasanPage({ inspections = [], isLoading = false, onOpen, onG
       else sevCounts[item.severity] = (sevCounts[item.severity] || 0) + 1;
     }
 
+    // Hitung total foto dan jumlah retak untuk tiap kategori struktur
     const catCounts = STRUCTURE_CATEGORIES.map((cat) => {
       const subset = inspections.filter((i) => i.category === cat);
       const crackSub = subset.filter((i) => isCrack(i)).length;
       return { category: cat, total: subset.length, crack: crackSub };
     });
 
-    // Tren per tanggal (maksimal 10 tanggal terakhir)
+    // Tren pemeriksaan per tanggal (maksimal 10 tanggal terakhir)
     const byDate = new Map();
     for (const item of inspections) {
       const d = item.date || (item.created_at || '').slice(0, 10) || 'Lainnya';
@@ -51,6 +59,7 @@ export function RingkasanPage({ inspections = [], isLoading = false, onOpen, onG
       .sort((a, b) => a.date.localeCompare(b.date))
       .slice(-10);
 
+    // Ambil 5 lokasi retak dengan keparahan tertinggi (dan luas area terbesar sebagai tie-breaker)
     const priorityList = [...cracks]
       .sort((a, b) => {
         const rankDiff = (SEVERITY_RANK[b.severity] || 0) - (SEVERITY_RANK[a.severity] || 0);
@@ -70,6 +79,7 @@ export function RingkasanPage({ inspections = [], isLoading = false, onOpen, onG
     );
   }
 
+  // Tampilan kosong saat belum ada satupun foto yang diperiksa
   if (inspections.length === 0) {
     return (
       <div>
@@ -94,6 +104,7 @@ export function RingkasanPage({ inspections = [], isLoading = false, onOpen, onG
     );
   }
 
+  // Nilai puncak harian untuk menskalakan tinggi batang grafik tren
   const maxTrend = Math.max(1, ...stats.trend.map((t) => t.crack + t.normal));
   const sevBars = [
     { key: 'kritis', label: 'Kritis', color: 'var(--sev-kritis)', count: stats.sevCounts.kritis },
@@ -105,6 +116,7 @@ export function RingkasanPage({ inspections = [], isLoading = false, onOpen, onG
 
   return (
     <div>
+      {/* Header halaman dan tombol navigasi cepat */}
       <div className="page-head">
         <div>
           <h1 className="page-title">Ringkasan</h1>
@@ -122,6 +134,7 @@ export function RingkasanPage({ inspections = [], isLoading = false, onOpen, onG
         </div>
       </div>
 
+      {/* Baris 4 kartu indikator utama (KPI) */}
       <div className={styles.kpiGrid}>
         <Card compact>
           <div className={styles.kpiLabel}>Total diperiksa</div>
@@ -149,6 +162,7 @@ export function RingkasanPage({ inspections = [], isLoading = false, onOpen, onG
         </Card>
       </div>
 
+      {/* Bagian distribusi tingkat keparahan & jenis struktur */}
       <div className={styles.gridTwo}>
         <Card>
           <h2 className={styles.cardTitle}>Distribusi tingkat keparahan</h2>
@@ -201,6 +215,7 @@ export function RingkasanPage({ inspections = [], isLoading = false, onOpen, onG
         </Card>
       </div>
 
+      {/* Bagian grafik batang tren harian & daftar 5 lokasi prioritas penanganan */}
       <div className={styles.gridTwo}>
         <Card>
           <div className={styles.cardHeadRow}>

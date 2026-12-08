@@ -1,12 +1,21 @@
+"""Modul akses database SQLite untuk menyimpan riwayat inspeksi retakan.
+
+Menangani pembuatan tabel, migrasi kolom otomatis untuk database lama,
+pembuatan ID inspeksi berurutan (`INS-TAHUN-NNN`), serta operasi CRUD
+(tambah, baca, ubah metadata/analisis/feedback, dan hapus beserta file fotonya).
+"""
+
 import json
 import sqlite3
 from datetime import datetime
 from pathlib import Path
 from typing import Any
 
+# Lokasi file database SQLite dan folder penyimpanan foto unggahan
 DB_PATH = Path(__file__).parent / "inspections.db"
 UPLOADS_DIR = Path(__file__).parent / "uploads"
 
+# Daftar kolom tambahan untuk migrasi otomatis bila file inspections.db berasal dari versi lama
 _MIGRATIONS = [
     ("overlay_filename", "TEXT NOT NULL DEFAULT ''"),
     ("crack_ratio", "REAL NOT NULL DEFAULT 0"),
@@ -18,12 +27,14 @@ _MIGRATIONS = [
 
 
 def get_connection() -> sqlite3.Connection:
+    """Membuka koneksi SQLite dengan row_factory agar baris dapat diakses seperti dict."""
     conn = sqlite3.connect(DB_PATH)
     conn.row_factory = sqlite3.Row
     return conn
 
 
 def init_db() -> None:
+    """Membuat folder uploads, tabel inspections (jika belum ada), dan menjalankan migrasi kolom."""
     UPLOADS_DIR.mkdir(parents=True, exist_ok=True)
     with get_connection() as conn:
         conn.execute(
@@ -50,6 +61,7 @@ def init_db() -> None:
             )
             """
         )
+        # Periksa kolom yang sudah ada di tabel dan tambahkan kolom migrasi yang belum tersedia
         cols = {
             row["name"]
             for row in conn.execute("PRAGMA table_info(inspections)").fetchall()
@@ -61,12 +73,16 @@ def init_db() -> None:
 
 
 def _row_to_dict(row: sqlite3.Row) -> dict[str, Any]:
+    """Mengonversi baris SQLite menjadi dict siap kirim ke API (termasuk parse JSON & URL gambar)."""
     data = dict(row)
+    # Ubah kolom teks JSON kembali menjadi struktur dict/list Python
     data["probabilities"] = json.loads(data.pop("probabilities_json", "{}") or "{}")
     data["cracks"] = json.loads(data.pop("cracks_json", "[]") or "[]")
+    # Bangun URL relatif untuk foto asli dan gambar overlay garis retakan
     data["image_url"] = f"/uploads/{data['image_filename']}"
     overlay_file = data.get("overlay_filename", "")
     data["overlay_url"] = f"/uploads/{overlay_file}" if overlay_file else ""
+    # Parse kolom feedback pengguna jika ada
     fb_raw = data.get("user_feedback", "")
     if fb_raw:
         try:
@@ -79,12 +95,14 @@ def _row_to_dict(row: sqlite3.Row) -> dict[str, Any]:
 
 
 def generate_next_id() -> str:
+    """Menghasilkan ID inspeksi berikutnya dengan format INS-YYYY-NNN (mis. INS-2026-001)."""
     year = datetime.now().year
     prefix = f"INS-{year}-"
     with get_connection() as conn:
         rows = conn.execute(
             "SELECT id FROM inspections WHERE id LIKE ?", (f"{prefix}%",)
         ).fetchall()
+    # Cari nomor urut tertinggi pada tahun berjalan agar tidak terjadi bentrok ID
     max_num = 0
     for row in rows:
         suffix = row["id"].removeprefix(prefix)
@@ -110,6 +128,7 @@ def insert_inspection(
     crack_count: int = 0,
     cracks: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
+    """Menyimpan satu hasil inspeksi baru ke database dan mengembalikan record lengkapnya."""
     now = datetime.now()
     date_str = now.strftime("%Y-%m-%d")
     created_at = now.strftime("%Y-%m-%d %H:%M:%S")
@@ -151,6 +170,7 @@ def insert_inspection(
 
 
 def list_inspections() -> list[dict[str, Any]]:
+    """Mengambil seluruh daftar inspeksi diurutkan dari waktu pembuatan terbaru."""
     with get_connection() as conn:
         rows = conn.execute(
             "SELECT * FROM inspections ORDER BY created_at DESC"
@@ -159,6 +179,7 @@ def list_inspections() -> list[dict[str, Any]]:
 
 
 def get_inspection(inspection_id: str) -> dict[str, Any] | None:
+    """Mengambil satu data inspeksi berdasarkan ID, atau None jika tidak ditemukan."""
     with get_connection() as conn:
         row = conn.execute(
             "SELECT * FROM inspections WHERE id = ?", (inspection_id,)
@@ -173,7 +194,7 @@ def update_inspection(
     category: str | None = None,
     inspector: str | None = None,
 ) -> dict[str, Any] | None:
-    """Perbarui metadata inspeksi (nama struktur, kategori, inspektur)."""
+    """Perbarui metadata inspeksi (nama struktur, kategori, inspektur) secara parsial."""
     fields: list[str] = []
     values: list[Any] = []
     if structure is not None:
@@ -186,6 +207,7 @@ def update_inspection(
         fields.append("inspector = ?")
         values.append(inspector)
 
+    # Jika tidak ada field yang diubah, langsung kembalikan data saat ini
     if not fields:
         return get_inspection(inspection_id)
 
@@ -215,7 +237,7 @@ def update_analysis(
     crack_count: int = 0,
     cracks: list[dict[str, Any]] | None = None,
 ) -> None:
-    """Timpa hasil analisis (dipakai skrip reanalyze.py)."""
+    """Timpa hasil analisis (dipakai skrip reanalyze.py saat pipeline diperbarui)."""
     with get_connection() as conn:
         conn.execute(
             """
@@ -242,7 +264,7 @@ def update_analysis(
 
 
 def update_feedback(inspection_id: str, feedback: dict[str, Any]) -> dict[str, Any] | None:
-    """Simpan koreksi label dari pengguna untuk bahan retraining."""
+    """Simpan koreksi label dari pengguna (format JSON) untuk bahan retraining."""
     with get_connection() as conn:
         conn.execute(
             "UPDATE inspections SET user_feedback = ? WHERE id = ?",
@@ -256,6 +278,7 @@ def update_feedback(inspection_id: str, feedback: dict[str, Any]) -> dict[str, A
 
 
 def delete_inspection(inspection_id: str) -> bool:
+    """Menghapus baris inspeksi dari database serta menghapus file foto dan overlay di disk."""
     existing = get_inspection(inspection_id)
     if not existing:
         return False
@@ -264,6 +287,7 @@ def delete_inspection(inspection_id: str) -> bool:
         conn.execute("DELETE FROM inspections WHERE id = ?", (inspection_id,))
         conn.commit()
 
+    # Bersihkan file foto asli dan gambar overlay dari folder uploads agar disk tidak penuh
     image_path = UPLOADS_DIR / existing["image_filename"]
     if image_path.exists():
         image_path.unlink(missing_ok=True)

@@ -1,5 +1,10 @@
+/**
+ * Kumpulan komponen ikon SVG ringan yang digunakan pada Sidebar,
+ * halaman Unggah, dan kolom pencarian halaman Riwayat.
+ */
 import React from 'react';
 
+/** Ikon clipboard untuk menu Riwayat / daftar inspeksi. */
 export function IconInspeksi({ size = 18 }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="square" strokeLinejoin="miter" aria-hidden="true">
@@ -11,6 +16,7 @@ export function IconInspeksi({ size = 18 }) {
   );
 }
 
+/** Ikon kaca pembesar plus untuk menu Hasil detail pemeriksaan. */
 export function IconDetail({ size = 18 }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="square" strokeLinejoin="miter" aria-hidden="true">
@@ -21,6 +27,7 @@ export function IconDetail({ size = 18 }) {
   );
 }
 
+/** Ikon panah unggah ke atas untuk menu dan dropzone Unggah foto. */
 export function IconUpload({ size = 18 }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="square" strokeLinejoin="miter" aria-hidden="true">
@@ -31,6 +38,7 @@ export function IconUpload({ size = 18 }) {
   );
 }
 
+/** Ikon dokumen untuk menu Laporan PDF. */
 export function IconLaporan({ size = 18 }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="square" strokeLinejoin="miter" aria-hidden="true">
@@ -42,6 +50,7 @@ export function IconLaporan({ size = 18 }) {
   );
 }
 
+/** Ikon pencarian untuk input filter di halaman Riwayat. */
 export function IconSearch({ size = 16 }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -51,6 +60,7 @@ export function IconSearch({ size = 16 }) {
   );
 }
 
+/** Ikon panah kiri untuk tombol ciutkan/perluas Sidebar. */
 export function IconChevronLeft({ size = 16 }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -59,6 +69,7 @@ export function IconChevronLeft({ size = 16 }) {
   );
 }
 
+/** Ikon grafik batang untuk menu Ringkasan statistik. */
 export function IconRingkasan({ size = 18 }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="square" strokeLinejoin="miter" aria-hidden="true">
@@ -68,4 +79,3 @@ export function IconRingkasan({ size = 18 }) {
     </svg>
   );
 }
-

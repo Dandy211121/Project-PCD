@@ -1,3 +1,7 @@
+/**
+ * Kerangka tata letak utama aplikasi (AppShell): menggabungkan Sidebar navigasi,
+ * Topbar untuk layar kecil, banner peringatan saat backend offline, dan area konten halaman.
+ */
 import React, { useEffect, useRef, useState } from 'react';
 import { Sidebar } from './Sidebar';
 import { Topbar } from './Topbar';
@@ -9,11 +13,11 @@ export function AppShell({
   backendOnline,
   renderPage,
 }) {
-  const [collapsed, setCollapsed] = useState(false);
-  const [mobileOpen, setMobileOpen] = useState(false);
+  const [collapsed, setCollapsed] = useState(false);   // status sidebar diciutkan pada desktop
+  const [mobileOpen, setMobileOpen] = useState(false); // status drawer menu pada layar mobile
   const mainRef = useRef(null);
 
-  // Escape menutup menu di layar kecil
+  // Tombol Escape menutup menu navigasi di layar kecil
   useEffect(() => {
     if (!mobileOpen) return undefined;
     const onKeyDown = (e) => {
@@ -23,13 +27,14 @@ export function AppShell({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [mobileOpen]);
 
-  // Pindah halaman: fokus ke konten dan gulir ke atas
+  // Setiap berpindah halaman, kembalikan posisi scroll ke paling atas
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [activePage]);
 
   return (
     <div className={styles.shell}>
+      {/* Tautan aksesibilitas keyboard untuk langsung melompat ke konten utama */}
       <a
         href="#konten"
         className={styles.skip}
@@ -41,6 +46,7 @@ export function AppShell({
         Lewati ke konten
       </a>
 
+      {/* Menu navigasi samping (Sidebar) */}
       <Sidebar
         activePage={activePage}
         onNavigate={onNavigate}
@@ -51,6 +57,7 @@ export function AppShell({
         backendOnline={backendOnline}
       />
 
+      {/* Latar gelap semi-transparan di belakang drawer saat menu mobile terbuka */}
       {mobileOpen && (
         <div
           className={styles.mobileBackdrop}
@@ -63,6 +70,7 @@ export function AppShell({
         <Topbar menuOpen={mobileOpen} onOpenMobileMenu={() => setMobileOpen(true)} />
 
         <main id="konten" ref={mainRef} tabIndex={-1} className={styles.content}>
+          {/* Banner petunjuk jika server backend FastAPI belum dijalankan */}
           {backendOnline === false && (
             <div className={styles.offlineBanner} role="status">
               <strong>Server belum aktif.</strong>

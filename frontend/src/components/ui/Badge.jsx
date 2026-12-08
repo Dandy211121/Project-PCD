@@ -1,3 +1,8 @@
+/**
+ * Komponen lencana tingkat keparahan (SeverityBadge).
+ * Menampilkan meter 4 batang (0 = normal, 1 = ringan, 2 = sedang, 3 = berat, 4 = kritis)
+ * beserta label teks agar mudah dibaca termasuk bagi pengguna buta warna.
+ */
 import React from 'react';
 import { SEVERITY_META } from '../../utils/severity';
 import styles from './Badge.module.css';
@@ -23,6 +28,7 @@ export function SeverityBadge({ severity, predictedClass = '', className = '' })
         isNormal ? 'Kondisi: Normal / Tidak Ada Retakan' : `Tingkat keparahan: ${meta.label}`
       }
     >
+      {/* Indikator visual 4 batang prioritas */}
       <span className={styles.meter} aria-hidden="true">
         {[1, 2, 3, 4].map((n) => (
           <i key={n} className={n <= meta.priority ? styles.on : ''} />

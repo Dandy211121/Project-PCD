@@ -1,12 +1,20 @@
+/**
+ * Layanan klien HTTP untuk berkomunikasi dengan REST API FastAPI di Backend,
+ * serta utilitas ekspor data inspeksi ke file CSV langsung di browser.
+ */
+
+// Alamat dasar server backend (dapat diubah lewat environment variable VITE_API_URL)
 const API_BASE_URL =
   import.meta.env.VITE_API_URL || 'http://localhost:8000';
 
+/** Membentuk URL lengkap untuk memuat file gambar/overlay yang disajikan oleh backend. */
 export function getImageUrl(imagePath) {
   if (!imagePath) return '';
   if (imagePath.startsWith('http')) return imagePath;
   return `${API_BASE_URL}${imagePath}`;
 }
 
+/** Mengecek status server backend dan apakah model ResNet-18 sudah termuat (/health). */
 export async function checkBackendHealth() {
   const response = await fetch(`${API_BASE_URL}/health`);
   if (!response.ok) {
@@ -15,6 +23,7 @@ export async function checkBackendHealth() {
   return response.json();
 }
 
+/** Mengambil seluruh daftar riwayat inspeksi dari backend (/inspections). */
 export async function fetchInspections() {
   const response = await fetch(`${API_BASE_URL}/inspections`);
   if (!response.ok) {
@@ -23,6 +32,7 @@ export async function fetchInspections() {
   return response.json();
 }
 
+/** Menghapus satu inspeksi beserta file fotonya di backend (DELETE /inspections/:id). */
 export async function deleteInspection(id) {
   const response = await fetch(`${API_BASE_URL}/inspections/${encodeURIComponent(id)}`, {
     method: 'DELETE',
@@ -33,6 +43,7 @@ export async function deleteInspection(id) {
   return response.json();
 }
 
+/** Memperbarui metadata inspeksi (lokasi, jenis struktur, inspektur) lewat PATCH. */
 export async function updateInspection(id, payload) {
   const response = await fetch(`${API_BASE_URL}/inspections/${encodeURIComponent(id)}`, {
     method: 'PATCH',
@@ -45,13 +56,14 @@ export async function updateInspection(id, payload) {
       const err = await response.json();
       if (typeof err?.detail === 'string') message = err.detail;
     } catch {
-      // abaikan
+      // Abaikan bila body error bukan JSON
     }
     throw new Error(message);
   }
   return response.json();
 }
 
+/** Mengirim koreksi label (feedback) ke backend agar foto disimpan ke dataset latihan. */
 export async function submitInspectionFeedback(id, payload) {
   const response = await fetch(`${API_BASE_URL}/inspections/${encodeURIComponent(id)}/feedback`, {
     method: 'POST',
@@ -64,19 +76,21 @@ export async function submitInspectionFeedback(id, payload) {
       const err = await response.json();
       if (typeof err?.detail === 'string') message = err.detail;
     } catch {
-      // abaikan
+      // Abaikan bila body error bukan JSON
     }
     throw new Error(message);
   }
   return response.json();
 }
 
+/** Mengunggah satu file foto beserta metadata ke endpoint /predict untuk analisis AI + PCD. */
 export async function predictCrackImage(file, meta = {}) {
   const formData = new FormData();
   formData.append('file', file);
   if (meta.structure) formData.append('structure', meta.structure);
   if (meta.category) formData.append('category', meta.category);
   if (meta.inspector) formData.append('inspector', meta.inspector);
+  // Jika force=true, backend melewati penolakan PhotoGate & kelas bukan_dinding
   if (meta.force) formData.append('force', 'true');
 
   const response = await fetch(`${API_BASE_URL}/predict`, {
@@ -90,9 +104,10 @@ export async function predictCrackImage(file, meta = {}) {
     try {
       const err = await response.json();
       if (typeof err?.detail === 'string') message = err.detail;
+      // Kode 'not_wall' dipakai UI untuk menampilkan tombol "Tetap periksa"
       code = err?.code || '';
     } catch {
-      // ignore non-JSON error body
+      // Abaikan bila body error bukan JSON
     }
     const error = new Error(message);
     error.code = code;
@@ -102,6 +117,7 @@ export async function predictCrackImage(file, meta = {}) {
   return response.json();
 }
 
+/** Mengamankan isi sel CSV (membungkus tanda kutip bila mengandung koma, kutip, atau baris baru). */
 function csvCell(value) {
   const str = String(value ?? '');
   if (/[",\n\r]/.test(str)) return `"${str.replace(/"/g, '""')}"`;
@@ -124,6 +140,7 @@ export function downloadInspectionsCsv(rows, filename = 'riwayat-strukturscan.cs
     'Koreksi Pengguna',
   ];
 
+  // Susun baris header diikuti setiap record inspeksi dalam format CSV
   const lines = [
     headers.map(csvCell).join(','),
     ...rows.map((item) =>
@@ -145,6 +162,7 @@ export function downloadInspectionsCsv(rows, filename = 'riwayat-strukturscan.cs
     ),
   ];
 
+  // Buat Blob ber-BOM (\ufeff) dan picu unduhan otomatis lewat elemen anchor sementara
   const blob = new Blob([`\ufeff${lines.join('\r\n')}`], { type: 'text/csv;charset=utf-8;' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');

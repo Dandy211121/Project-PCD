@@ -1,3 +1,8 @@
+/**
+ * Halaman Riwayat Pemeriksaan: menampilkan daftar seluruh inspeksi tersimpan
+ * dengan fitur pencarian teks, filter kondisi/keparahan/jenis/rentang tanggal,
+ * pengurutan multi-kriteria, dan ekspor hasil terfilter ke file CSV.
+ */
 import React, { useMemo, useState } from 'react';
 import { downloadInspectionsCsv, getImageUrl } from '../services/api';
 import { SeverityBadge } from '../components/ui/Badge';
@@ -15,6 +20,7 @@ import {
 import styles from './RiwayatPage.module.css';
 
 export function RiwayatPage({ inspections = [], isLoading = false, onOpen, onGoUpload }) {
+  // State seluruh kontrol pencarian, filter, dan pengurutan
   const [query, setQuery] = useState('');
   const [condFilter, setCondFilter] = useState('all'); // all | crack | normal | check
   const [sevFilter, setSevFilter] = useState('all'); // all | kritis | berat | sedang | ringan
@@ -23,6 +29,7 @@ export function RiwayatPage({ inspections = [], isLoading = false, onOpen, onGoU
   const [dateTo, setDateTo] = useState('');
   const [sortBy, setSortBy] = useState('newest'); // newest | oldest | severity | size | name
 
+  // Terapkan filter dan pengurutan secara reaktif setiap kali data atau kriteria berubah
   const rows = useMemo(() => {
     const q = query.trim().toLowerCase();
     const filtered = inspections.filter((r) => {
@@ -57,6 +64,7 @@ export function RiwayatPage({ inspections = [], isLoading = false, onOpen, onGoU
     });
   }, [inspections, query, condFilter, sevFilter, catFilter, dateFrom, dateTo, sortBy]);
 
+  // Menandai apakah ada minimal satu filter aktif (untuk menampilkan tombol Reset)
   const hasFilters =
     Boolean(query.trim()) ||
     condFilter !== 'all' ||
@@ -65,6 +73,7 @@ export function RiwayatPage({ inspections = [], isLoading = false, onOpen, onGoU
     Boolean(dateFrom) ||
     Boolean(dateTo);
 
+  /** Mengembalikan seluruh filter dan urutan ke pengaturan awal. */
   const resetFilters = () => {
     setQuery('');
     setCondFilter('all');
@@ -77,6 +86,7 @@ export function RiwayatPage({ inspections = [], isLoading = false, onOpen, onGoU
 
   return (
     <div>
+      {/* Header halaman dengan tombol ekspor CSV (mengikuti filter aktif) & unggah baru */}
       <div className="page-head">
         <div>
           <h1 className="page-title">Riwayat</h1>
@@ -100,6 +110,7 @@ export function RiwayatPage({ inspections = [], isLoading = false, onOpen, onGoU
       </div>
 
       <Card className={styles.panel}>
+        {/* Toolbar pencarian, dropdown filter, rentang tanggal, dan pengurutan */}
         {inspections.length > 0 && (
           <div className={styles.toolbar}>
             <div className={styles.searchWrap}>
@@ -195,6 +206,7 @@ export function RiwayatPage({ inspections = [], isLoading = false, onOpen, onGoU
           </div>
         )}
 
+        {/* Daftar item riwayat inspeksi atau pesan loading/kosong */}
         {isLoading ? (
           <p className={styles.loading}>Memuat riwayat...</p>
         ) : rows.length === 0 ? (

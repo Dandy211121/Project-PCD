@@ -1,3 +1,7 @@
+/**
+ * Komponen wadah kartu (Card) untuk mengelompokkan blok konten, form, atau statistik.
+ * Mendukung opsi bayangan lebih menonjol (`elevated`) dan padding lebih rapat (`compact`).
+ */
 import React from 'react';
 import styles from './Card.module.css';
 

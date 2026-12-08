@@ -1,3 +1,12 @@
+"""Modul pemuat model deep learning ResNet-18 dan fungsi inferensi satu gambar.
+
+Menangani:
+- Pemilihan otomatis file bobot (.pth) terbaru di folder `weights/`
+- Pembacaan checkpoint (baik full model maupun state_dict) beserta daftar kelasnya
+- Praproses gambar sesuai standar ImageNet (224x224 + normalisasi)
+- Inferensi softmax untuk menghasilkan label prediksi dan probabilitas tiap kelas
+"""
+
 from pathlib import Path
 from typing import Any
 
@@ -6,13 +15,14 @@ import torch.nn as nn
 from PIL import Image
 from torchvision import models, transforms
 
-# Sesuaikan konfigurasi ini dengan setup training ResNet-18 Anda
+# Direktori penyimpanan bobot hasil training ResNet-18
 WEIGHTS_DIR = Path(__file__).parent / "weights"
 # Pakai model baru (hasil train.py) bila sudah ada; kalau belum, pakai model lama.
 MODEL_PATH = next(
     (p for p in (WEIGHTS_DIR / "resnet18_v2.pth", WEIGHTS_DIR / "resnet18_3kelas_best.pth") if p.exists()),
     WEIGHTS_DIR / "resnet18_v2.pth",
 )
+# Ukuran dimensi input (lebar x tinggi) standar arsitektur ResNet-18
 INPUT_SIZE = 224
 
 # Urutan kelas HARUS sama dengan urutan saat training (ImageFolder = urut abjad
@@ -38,14 +48,17 @@ CHECKPOINT_META: dict[str, Any] = {}
 
 
 def display_name(class_key: str) -> str:
+    """Mengonversi kunci kelas internal (mis. '2_crack') menjadi label ramah pengguna."""
     return DISPLAY_NAMES.get(class_key, class_key)
 
 
 # Dipertahankan agar import lama tetap jalan
 CLASS_NAMES = [display_name(k) for k in CLASS_KEYS]
 
+# Gunakan GPU CUDA jika tersedia, jika tidak otomatis fallback ke CPU
 DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
+# Pipeline praproses gambar: ubah ukuran ke 224x224, konversi ke tensor, dan normalisasi ImageNet
 PREPROCESS = transforms.Compose([
     transforms.Resize((INPUT_SIZE, INPUT_SIZE)),
     transforms.ToTensor(),
@@ -57,6 +70,7 @@ PREPROCESS = transforms.Compose([
 
 
 def _extract_state_dict(checkpoint: Any) -> dict[str, torch.Tensor] | None:
+    """Mengekstrak dictionary bobot (state_dict) dari berbagai format file checkpoint .pth."""
     if isinstance(checkpoint, dict):
         if "state_dict" in checkpoint and isinstance(checkpoint["state_dict"], dict):
             return checkpoint["state_dict"]
@@ -80,6 +94,7 @@ def load_resnet18_model(
 
     checkpoint = torch.load(model_path, map_location=DEVICE, weights_only=False)
 
+    # Sinkronkan daftar kelas dan metadata (best_acc, epoch, dll.) dari isi checkpoint bila tersedia
     if isinstance(checkpoint, dict):
         saved_names = checkpoint.get("class_names")
         if isinstance(saved_names, (list, tuple)) and saved_names:
@@ -93,6 +108,7 @@ def load_resnet18_model(
     if num_classes is None:
         num_classes = len(CLASS_KEYS)
 
+    # Bangun arsitektur ResNet-18 dan muat bobot yang tersimpan
     if isinstance(checkpoint, nn.Module):
         model = checkpoint
     else:
@@ -102,21 +118,25 @@ def load_resnet18_model(
 
         model = models.resnet18(weights=None)
         model.fc = nn.Linear(model.fc.in_features, num_classes)
+        # Hapus awalan 'module.' jika model sebelumnya dilatih dengan DataParallel multi-GPU
         cleaned_state_dict = {
             k.removeprefix("module."): v for k, v in state_dict.items()
         }
         model.load_state_dict(cleaned_state_dict)
 
+    # Pindahkan model ke device (CPU/GPU) dan setel ke mode evaluasi (nonaktifkan dropout/batchnorm train)
     model.to(DEVICE)
     model.eval()
     return model
 
 
 def predict_image(model: nn.Module, image: Image.Image) -> dict[str, Any]:
-    """Jalankan inferensi pada 1 gambar PIL dan kembalikan label + probabilitas."""
+    """Jalankan inferensi pada 1 gambar PIL dan kembalikan label + probabilitas tiap kelas."""
     rgb_image = image.convert("RGB")
+    # Tambah dimensi batch (1, 3, 224, 224) lalu kirim ke device
     tensor = PREPROCESS(rgb_image).unsqueeze(0).to(DEVICE)
 
+    # Jalankan forward pass tanpa menghitung gradien untuk menghemat memori & waktu
     with torch.no_grad():
         logits = model(tensor)
         probabilities = torch.softmax(logits, dim=1)[0]
@@ -127,6 +147,7 @@ def predict_image(model: nn.Module, image: Image.Image) -> dict[str, Any]:
             f"Jumlah output model ({len(probs_list)}) tidak sama dengan jumlah "
             f"kelas ({len(CLASS_KEYS)}). Periksa class_names di checkpoint."
         )
+    # Pilih kelas dengan probabilitas tertinggi sebagai prediksi utama
     top_idx = int(torch.argmax(probabilities).item())
     class_key = CLASS_KEYS[top_idx]
 

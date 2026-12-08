@@ -1,3 +1,8 @@
+/**
+ * Halaman Unggah Foto: memungkinkan pengguna mengunggah satu foto maupun banyak
+ * foto sekaligus (batch) melalui klik atau drag-and-drop, lengkap dengan metadata
+ * lokasi/struktur dan opsi "Tetap periksa" (force) jika foto ditolak validasi dinding.
+ */
 import React, { useRef, useState } from 'react';
 import { predictCrackImage } from '../services/api';
 import { SeverityBadge } from '../components/ui/Badge';
@@ -13,10 +18,11 @@ export function UploadPage({ onUploaded, onBatchDone, onOpen, onNotify }) {
   const [structure, setStructure] = useState('');
   const [category, setCategory] = useState('Beton');
   const [inspector, setInspector] = useState('');
-  const [rejected, setRejected] = useState(null); // { file, reason } untuk 1 foto
-  const [queue, setQueue] = useState([]); // antrean batch banyak foto
+  const [rejected, setRejected] = useState(null); // { file, reason } bila 1 foto ditolak validasi
+  const [queue, setQueue] = useState([]); // daftar progres antrean saat unggah batch multi-foto
   const inputRef = useRef(null);
 
+  /** Menyusun objek metadata unggahan; otomatis memberi nomor urut (#1, #2, ...) untuk unggah batch. */
   const buildMeta = (file, index, total, force = false) => {
     const baseStruct = structure.trim();
     const structName = baseStruct
@@ -32,6 +38,7 @@ export function UploadPage({ onUploaded, onBatchDone, onOpen, onNotify }) {
     };
   };
 
+  /** Mengirim satu file foto ke API /predict lalu langsung membuka halaman hasil bila berhasil. */
   const handleSingleFile = async (file, { force = false } = {}) => {
     if (!file || dropState === 'uploading') return;
     if (!file.type.startsWith('image/')) {
@@ -53,6 +60,7 @@ export function UploadPage({ onUploaded, onBatchDone, onOpen, onNotify }) {
       await onUploaded(result.id);
     } catch (err) {
       if (inputRef.current) inputRef.current.value = '';
+      // Jika ditolak karena bukan foto dinding, tampilkan panel konfirmasi agar user bisa memaksa analisis
       if (err.code === 'not_wall') {
         setDropState('idle');
         setRejected({ file, reason: err.message });
@@ -64,6 +72,7 @@ export function UploadPage({ onUploaded, onBatchDone, onOpen, onNotify }) {
     }
   };
 
+  /** Menangani pemilihan 1 foto (langsung ke hasil) atau banyak foto (diproses berurutan dalam antrean). */
   const handleFiles = async (fileList) => {
     const files = Array.from(fileList || []).filter((f) => f && f.type.startsWith('image/'));
     if (files.length === 0) {
@@ -77,7 +86,7 @@ export function UploadPage({ onUploaded, onBatchDone, onOpen, onNotify }) {
       return;
     }
 
-    // Batch multi-foto
+    // Mode batch multi-foto: inisialisasi antrean lalu proses satu per satu secara berurutan
     setRejected(null);
     setDropState('uploading');
     const initialQueue = files.map((file, idx) => ({
@@ -125,6 +134,7 @@ export function UploadPage({ onUploaded, onBatchDone, onOpen, onNotify }) {
     }
   };
 
+  /** Mengulang analisis satu item batch yang ditolak dengan parameter force=true. */
   const retryBatchForce = async (item) => {
     setQueue((prev) =>
       prev.map((q) => (q.uid === item.uid ? { ...q, status: 'uploading', error: '' } : q))
@@ -159,6 +169,7 @@ export function UploadPage({ onUploaded, onBatchDone, onOpen, onNotify }) {
       </div>
 
       <Card>
+        {/* Form metadata opsional yang ikut disimpan bersama hasil analisis */}
         <div className="form-grid" style={{ marginBottom: 'var(--space-5)' }}>
           <label className="field">
             <span className="field-label">Lokasi atau nama struktur</span>
@@ -201,6 +212,7 @@ export function UploadPage({ onUploaded, onBatchDone, onOpen, onNotify }) {
           </label>
         </div>
 
+        {/* Area drag-and-drop & pemilih file gambar (mendukung keyboard Enter/Space) */}
         <div
           role="button"
           tabIndex={0}
@@ -261,6 +273,7 @@ export function UploadPage({ onUploaded, onBatchDone, onOpen, onNotify }) {
           </p>
         </div>
 
+        {/* Peringatan jika 1 foto ditolak validasi bukan-dinding, disertai tombol paksa periksa */}
         {rejected && (
           <div className={styles.rejected} role="alert">
             <div>
@@ -282,6 +295,7 @@ export function UploadPage({ onUploaded, onBatchDone, onOpen, onNotify }) {
           </div>
         )}
 
+        {/* Daftar progres dan hasil per file ketika pengguna mengunggah banyak foto (batch) */}
         {queue.length > 0 && (
           <div className={styles.batchWrap}>
             <div className={styles.batchHeader}>

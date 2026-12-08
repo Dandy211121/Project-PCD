@@ -1,3 +1,7 @@
+/**
+ * Komponen tombol reusable dengan dukungan varian gaya
+ * (primary, secondary, ghost, danger, linkDanger) dan ukuran (sm, md).
+ */
 import React from 'react';
 import styles from './Button.module.css';
 

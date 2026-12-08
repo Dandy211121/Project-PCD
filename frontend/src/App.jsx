@@ -1,3 +1,10 @@
+/**
+ * Komponen root aplikasi StrukturScan.
+ * Mengelola:
+ * - Navigasi berbasis URL hash (#/upload, #/hasil/:id, #/laporan/:id, #/ringkasan, #/riwayat)
+ * - Pemantauan status koneksi server backend (/health) secara berkala
+ * - State global daftar inspeksi dan notifikasi toast
+ */
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { AppShell } from './components/layout/AppShell';
 import { ToastContainer } from './components/ui/Toast';
@@ -8,6 +15,7 @@ import { RiwayatPage } from './pages/RiwayatPage';
 import { UploadPage } from './pages/UploadPage';
 import { checkBackendHealth, fetchInspections } from './services/api';
 
+// Daftar rute halaman yang valid beserta judul tab browser masing-masing
 const PAGES = ['ringkasan', 'upload', 'hasil', 'laporan', 'riwayat'];
 const PAGE_TITLES = {
   ringkasan: 'Ringkasan',
@@ -17,7 +25,7 @@ const PAGE_TITLES = {
   riwayat: 'Riwayat',
 };
 
-/** Halaman aktif disimpan di URL (#/hasil/INS-...) agar refresh dan tombol Kembali bekerja. */
+/** Membaca hash URL (#/halaman/id) agar refresh halaman dan tombol Kembali browser tetap sinkron. */
 function parseHash() {
   const [page, id] = window.location.hash.replace(/^#\/?/, '').split('/');
   return {
@@ -29,28 +37,32 @@ function parseHash() {
 export default function App() {
   const [route, setRoute] = useState(parseHash);
   const [toasts, setToasts] = useState([]);
-  const [backendOnline, setBackendOnline] = useState(null);
+  const [backendOnline, setBackendOnline] = useState(null); // null = memeriksa, true = aktif, false = mati
   const [inspections, setInspections] = useState([]);
   const [loadingData, setLoadingData] = useState(true);
 
   const activePage = route.page;
   const selectedId = route.id;
 
+  // Dengarkan perubahan hash URL (mis. saat pengguna menekan tombol Back/Forward browser)
   useEffect(() => {
     const onHashChange = () => setRoute(parseHash());
     window.addEventListener('hashchange', onHashChange);
     return () => window.removeEventListener('hashchange', onHashChange);
   }, []);
 
+  // Perbarui judul tab browser setiap kali halaman aktif berubah
   useEffect(() => {
     document.title = `${PAGE_TITLES[activePage]} · StrukturScan`;
   }, [activePage]);
 
+  // Fungsi navigasi untuk berpindah halaman dengan memperbarui hash URL
   const navigate = useCallback((page, id = null) => {
     const next = id ? `#/${page}/${encodeURIComponent(id)}` : `#/${page}`;
     if (window.location.hash !== next) window.location.hash = next;
   }, []);
 
+  // Mengambil ulang seluruh daftar riwayat inspeksi dari server backend
   const refreshData = useCallback(async () => {
     try {
       const listRes = await fetchInspections();
@@ -62,6 +74,7 @@ export default function App() {
     }
   }, []);
 
+  // Lakukan polling /health setiap 12 detik untuk mengecek kesiapan server dan model AI
   useEffect(() => {
     let active = true;
     let wasOnline = false;
@@ -89,6 +102,7 @@ export default function App() {
     };
   }, [refreshData]);
 
+  // Menampilkan notifikasi singkat (toast) selama 3,4 detik di pojok layar
   const notify = useCallback((type, message) => {
     const id = `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
     setToasts((prev) => [...prev, { id, type, message }]);
@@ -97,20 +111,22 @@ export default function App() {
     }, 3400);
   }, []);
 
-  // Hasil yang dipilih; bila belum memilih, pakai hasil terbaru
+  // Hasil inspeksi yang sedang dipilih; bila belum memilih, otomatis tampilkan hasil terbaru
   const selected = useMemo(
     () => inspections.find((item) => item.id === selectedId) || inspections[0] || null,
     [inspections, selectedId]
   );
 
+  // Pintasan untuk langsung membuka halaman detail hasil berdasarkan ID inspeksi
   const openResult = useCallback((id) => navigate('hasil', id), [navigate]);
 
-  // Menu samping: Hasil dan Laporan tetap membawa hasil yang sedang dipilih
+  // Handler menu samping: halaman Hasil dan Laporan tetap membawa ID hasil yang sedang dipilih
   const handleNavigate = useCallback(
     (page) => navigate(page, page === 'hasil' || page === 'laporan' ? selected?.id : null),
     [navigate, selected]
   );
 
+  // Memilih dan merender komponen halaman sesuai rute yang sedang aktif
   const renderPage = (page) => {
     switch (page) {
       case 'ringkasan':

@@ -1,3 +1,8 @@
+/**
+ * Halaman Laporan Siap Cetak / PDF: mendukung dua mode, yaitu
+ * 1. Laporan satu pemeriksaan (fakta, foto overlay, panduan, tabel segmen retak, skor probabilitas).
+ * 2. Laporan gabungan proyek (memilih beberapa titik inspeksi untuk direkap menjadi 1 dokumen PDF).
+ */
 import React, { useMemo, useState } from 'react';
 import { ResultGuide } from '../components/ResultGuide';
 import { ResultImage } from '../components/ResultImage';
@@ -15,22 +20,25 @@ import {
 import styles from './LaporanPage.module.css';
 
 export function LaporanPage({ inspections = [], inspection, onSelect, onGoUpload }) {
-  const [mode, setMode] = useState('single'); // single | combined
+  const [mode, setMode] = useState('single'); // single (1 inspeksi) | combined (gabungan proyek)
   const [projectTitle, setProjectTitle] = useState('Laporan Gabungan Inspeksi Struktur');
   const [catFilter, setCatFilter] = useState('all');
-  const [excludedIds, setExcludedIds] = useState(() => new Set());
+  const [excludedIds, setExcludedIds] = useState(() => new Set()); // daftar ID yang tidak dicentang di mode gabungan
   const [reportDate] = useState(() => new Date().toISOString().slice(0, 10));
 
+  // Saring daftar kandidat inspeksi pada mode gabungan berdasarkan jenis struktur
   const filteredPool = useMemo(() => {
     if (catFilter === 'all') return inspections;
     return inspections.filter((i) => i.category === catFilter);
   }, [inspections, catFilter]);
 
+  // Daftar final inspeksi yang dicentang untuk disertakan dalam laporan gabungan
   const combinedItems = useMemo(
     () => filteredPool.filter((i) => !excludedIds.has(i.id)),
     [filteredPool, excludedIds]
   );
 
+  // Tampilan kosong bila belum ada data inspeksi
   if (!inspection) {
     return (
       <Card>
@@ -47,6 +55,7 @@ export function LaporanPage({ inspections = [], inspection, onSelect, onGoUpload
     );
   }
 
+  /** Menambah atau menghapus ID inspeksi dari daftar pengecualian pada laporan gabungan. */
   const toggleInclude = (id) => {
     setExcludedIds((prev) => {
       const next = new Set(prev);
@@ -58,6 +67,7 @@ export function LaporanPage({ inspections = [], inspection, onSelect, onGoUpload
 
   const crack = isCrack(inspection);
   const cracksList = Array.isArray(inspection.cracks) ? inspection.cracks : [];
+  // Urutkan skor probabilitas kelas dari tertinggi ke terendah untuk tabel rincian
   const scores = Object.entries(inspection.probabilities || {}).sort((a, b) => b[1] - a[1]);
   const combinedCracks = combinedItems.filter((i) => isCrack(i));
   const combinedUrgent = combinedCracks.filter(
@@ -66,6 +76,7 @@ export function LaporanPage({ inspections = [], inspection, onSelect, onGoUpload
 
   return (
     <div>
+      {/* Kontrol pemilihan mode laporan, pemilihan inspeksi, dan tombol cetak (disembunyikan saat print) */}
       <div className={`page-head ${styles.noPrint}`}>
         <div>
           <h1 className="page-title">Laporan</h1>
@@ -112,6 +123,7 @@ export function LaporanPage({ inspections = [], inspection, onSelect, onGoUpload
       </div>
 
       {mode === 'single' ? (
+        /* === MODE 1: LEMBAR LAPORAN TUNGGAL === */
         <Card className={styles.sheet}>
           <header className={styles.header}>
             <div>
@@ -121,6 +133,7 @@ export function LaporanPage({ inspections = [], inspection, onSelect, onGoUpload
             <div className={`${styles.ref} mono-num`}>{inspection.id}</div>
           </header>
 
+          {/* Ringkasan fakta pemeriksaan */}
           <dl className={styles.facts}>
             <div>
               <dt>Tanggal</dt>
@@ -162,12 +175,15 @@ export function LaporanPage({ inspections = [], inspection, onSelect, onGoUpload
             </div>
           </dl>
 
+          {/* Foto hasil pemeriksaan beserta overlay retakan */}
           <div className={styles.image}>
             <ResultImage inspection={inspection} showToggle={false} />
           </div>
 
+          {/* Penjelasan kondisi dan saran perbaikan */}
           <ResultGuide inspection={inspection} />
 
+          {/* Tabel dimensi tiap segmen retakan yang terdeteksi modul PCD */}
           {crack && cracksList.length > 0 && (
             <>
               <h3 className={styles.subHead}>Rincian retakan terdeteksi ({cracksList.length} segmen)</h3>
@@ -198,6 +214,7 @@ export function LaporanPage({ inspections = [], inspection, onSelect, onGoUpload
             </>
           )}
 
+          {/* Tabel distribusi probabilitas keluaran model ResNet-18 */}
           {scores.length > 0 && (
             <>
               <h3 className={styles.subHead}>Skor pemeriksaan per kondisi</h3>
@@ -223,7 +240,9 @@ export function LaporanPage({ inspections = [], inspection, onSelect, onGoUpload
           )}
         </Card>
       ) : (
+        /* === MODE 2: LAPORAN GABUNGAN PROYEK === */
         <>
+          {/* Panel pengaturan judul, filter kategori, dan centang titik pemeriksaan (tidak ikut dicetak) */}
           <Card className={`${styles.picker} ${styles.noPrint}`}>
             <div className="form-grid">
               <label className="field">
@@ -267,6 +286,7 @@ export function LaporanPage({ inspections = [], inspection, onSelect, onGoUpload
             </div>
           </Card>
 
+          {/* Lembar cetak laporan gabungan proyek */}
           <Card className={styles.sheet}>
             <header className={styles.header}>
               <div>
@@ -295,6 +315,7 @@ export function LaporanPage({ inspections = [], inspection, onSelect, onGoUpload
               </div>
             </dl>
 
+            {/* Tabel rekapitulasi seluruh titik pemeriksaan yang dipilih */}
             <h3 className={styles.subHead}>Rekap seluruh titik pemeriksaan</h3>
             <div className={styles.tableWrap}>
               <table className={styles.recapTable}>
@@ -329,6 +350,7 @@ export function LaporanPage({ inspections = [], inspection, onSelect, onGoUpload
               </table>
             </div>
 
+            {/* Lampiran foto + rekomendasi ringkas untuk setiap titik */}
             <h3 className={styles.subHead}>Lampiran foto dan rekomendasi per titik</h3>
             <div className={styles.appendix}>
               {combinedItems.map((item) => {

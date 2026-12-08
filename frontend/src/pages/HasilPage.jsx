@@ -1,3 +1,8 @@
+/**
+ * Halaman Detail Hasil Pemeriksaan: menampilkan foto beserta overlay garis retakan,
+ * ringkasan status & metrik keparahan, panduan rekomendasi perbaikan, form koreksi
+ * label untuk retraining, serta modal edit metadata dan konfirmasi hapus.
+ */
 import React, { useState } from 'react';
 import {
   deleteInspection,
@@ -30,10 +35,11 @@ export function HasilPage({
   onDeleted,
   onNotify,
 }) {
+  // State modal konfirmasi penghapusan inspeksi
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
 
-  // Edit metadata (lokasi, jenis struktur, inspektur)
+  // State modal edit metadata (lokasi, jenis struktur, inspektur)
   const [editOpen, setEditOpen] = useState(false);
   const [savingEdit, setSavingEdit] = useState(false);
   const [editForm, setEditForm] = useState({
@@ -42,11 +48,12 @@ export function HasilPage({
     inspector: '',
   });
 
-  // Koreksi hasil (feedback)
+  // State form koreksi hasil (feedback) untuk disimpan ke dataset latihan
   const [fbClass, setFbClass] = useState('0_normal_smooth');
   const [fbComment, setFbComment] = useState('');
   const [savingFb, setSavingFb] = useState(false);
 
+  // Tampilan kosong apabila belum ada hasil inspeksi yang dipilih
   if (!inspection) {
     return (
       <Card>
@@ -65,6 +72,7 @@ export function HasilPage({
 
   const crack = isCrack(inspection);
 
+  /** Mengisi nilai awal form edit dari data inspeksi aktif lalu membuka modal. */
   const openEditModal = () => {
     setEditForm({
       structure: inspection.structure || '',
@@ -74,6 +82,7 @@ export function HasilPage({
     setEditOpen(true);
   };
 
+  /** Mengirim perubahan metadata inspeksi ke API PATCH /inspections/:id. */
   const handleSaveEdit = async (e) => {
     e.preventDefault();
     setSavingEdit(true);
@@ -89,6 +98,7 @@ export function HasilPage({
     }
   };
 
+  /** Mengirim koreksi label kelas ke backend agar foto disalin ke dataset latihan. */
   const handleFeedbackSubmit = async (e) => {
     e.preventDefault();
     setSavingFb(true);
@@ -107,6 +117,7 @@ export function HasilPage({
     }
   };
 
+  /** Menghapus inspeksi secara permanen dari backend lalu mengarahkan ke halaman Riwayat. */
   const handleDelete = async () => {
     setDeleting(true);
     try {
@@ -123,6 +134,7 @@ export function HasilPage({
 
   return (
     <div>
+      {/* Header halaman: judul struktur, info waktu/inspektur, dan tombol aksi */}
       <div className="page-head">
         <div>
           <h1 className="page-title">{inspection.structure}</h1>
@@ -144,6 +156,7 @@ export function HasilPage({
         </div>
       </div>
 
+      {/* Grid utama: pratinjau foto + overlay di kiri, ringkasan fakta keparahan di kanan */}
       <div className={styles.layout}>
         <Card>
           <ResultImage inspection={inspection} />
@@ -185,10 +198,12 @@ export function HasilPage({
         </Card>
       </div>
 
+      {/* Panel penjelasan kondisi dan saran tindakan perbaikan */}
       <div style={{ marginTop: 'var(--space-6)' }}>
         <ResultGuide inspection={inspection} />
       </div>
 
+      {/* Panel lipat (accordion) untuk mengirim koreksi label bila prediksi kurang tepat */}
       <div style={{ marginTop: 'var(--space-6)' }}>
         <Card>
           <details className={styles.feedbackBox} open={Boolean(inspection.feedback)}>
@@ -241,6 +256,7 @@ export function HasilPage({
         </Card>
       </div>
 
+      {/* Modal untuk mengubah metadata lokasi, jenis struktur, dan nama inspektur */}
       <Modal open={editOpen} onClose={() => setEditOpen(false)} title="Edit info pemeriksaan">
         <form onSubmit={handleSaveEdit} className="stack-sm">
           <label className="field">
@@ -289,6 +305,7 @@ export function HasilPage({
         </form>
       </Modal>
 
+      {/* Modal konfirmasi sebelum menghapus data inspeksi secara permanen */}
       <Modal
         open={confirmOpen}
         onClose={() => setConfirmOpen(false)}

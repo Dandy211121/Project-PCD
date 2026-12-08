@@ -1,3 +1,15 @@
+"""Modul Pengolahan Citra Digital (PCD) untuk deteksi dan pengukuran garis retakan.
+
+Tahapan utama yang dikerjakan:
+1. Praproses grayscale + pengurangan latar lokal (local background subtraction)
+   untuk memisahkan celah gelap retakan dari variasi pencahayaan permukaan.
+2. Operasi morfologi (opening) untuk membersihkan noise bintik kecil.
+3. Penyaringan pola tembok berulang (nat keramik, bata, wallpaper) menggunakan
+   autokorelasi FFT dan proyeksi baris/kolom.
+4. Segmentasi multi-retakan (connected-components BFS) + distance transform untuk
+   menghitung jumlah retakan, panjang, lebar, serta menggambar overlay PNG transparan.
+"""
+
 from collections import deque
 from pathlib import Path
 from typing import Any
@@ -5,6 +17,7 @@ from typing import Any
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
+# Pemetaan warna RGB overlay berdasarkan tingkat keparahan retakan
 SEVERITY_RGB = {
     "ringan": (34, 197, 94),
     "sedang": (234, 179, 8),
@@ -15,10 +28,10 @@ SEVERITY_RGB = {
 # Parameter deteksi (heuristik)
 MAX_DIM = 900                # gambar diperkecil agar metrik sebanding antar foto
 DARKNESS_THRESHOLD = 18.0    # selisih kecerahan lokal minimal agar piksel dianggap celah
-MIN_CRACK_PIXELS = 45
-MIN_CRACK_RATIO = 0.0005
-MIN_COMPONENT_PIXELS = 25
-MAX_CRACK_COMPONENTS = 15
+MIN_CRACK_PIXELS = 45        # jumlah minimal piksel agar dianggap ada fitur retakan
+MIN_CRACK_RATIO = 0.0005     # proporsi minimal luas retakan terhadap seluruh piksel foto
+MIN_COMPONENT_PIXELS = 25    # ukuran minimal satu komponen retakan agar bukan noise
+MAX_CRACK_COMPONENTS = 15    # batas maksimum jumlah retakan terpisah yang dilaporkan
 
 # Filter pola tembok (bata, keramik, garis cat, wallpaper, batu alam)
 PATTERN_PERIODICITY = 0.35   # skor periodisitas: pola tembok 0.48-0.75, retakan (termasuk retak lurus) <= 0.17
@@ -33,20 +46,22 @@ SEVERITY_RATIO_BANDS = [
 
 
 def _spread(mask: np.ndarray, k: int, rows: bool = True, cols: bool = True) -> np.ndarray:
-    """Dilasi sederhana +-k piksel (vertikal dan/atau horizontal)."""
+    """Dilasi sederhana +-k piksel (vertikal dan/atau horizontal) menggunakan pergeseran array."""
     out = mask.copy()
     for s in range(1, k + 1):
         if rows:
+            # Geser piksel ke bawah dan ke atas sejauh s
             out[s:] |= mask[:-s]
             out[:-s] |= mask[s:]
         if cols:
+            # Geser piksel ke kanan dan ke kiri sejauh s
             out[:, s:] |= mask[:, :-s]
             out[:, :-s] |= mask[:, s:]
     return out
 
 
 def _erode_3x3(mask: np.ndarray) -> np.ndarray:
-    """Erosi 8-tetangga 3x3 (pure NumPy)."""
+    """Erosi 8-tetangga 3x3 (pure NumPy): piksel tetap True hanya jika seluruh 3x3 tetangganya True."""
     if mask.shape[0] < 3 or mask.shape[1] < 3:
         return np.zeros_like(mask)
     padded = np.pad(mask, 1, mode="constant", constant_values=False)
@@ -62,6 +77,7 @@ def _distance_transform(mask: np.ndarray, max_iter: int = 40) -> np.ndarray:
     dist = np.zeros(mask.shape, dtype=np.int16)
     cur = mask.copy()
     step = 0
+    # Setiap iterasi erosi mengupas 1 piksel dari tepi; piksel paling dalam bertahan paling lama
     while cur.any() and step < max_iter:
         dist[cur] += 1
         cur = _erode_3x3(cur)
@@ -80,13 +96,14 @@ def periodicity(mask: np.ndarray) -> float:
     Karena itu skor = max(ac[s] - ac[s/2]): tinggi untuk pola, rendah untuk retak.
     """
     x = mask.astype(np.float32)
-    x -= x.mean()
+    x -= x.mean()  # pusatkan sinyal ke nol agar rata-rata tidak mendominasi autokorelasi
     if not np.any(x):
         return 0.0
     h, w = mask.shape
+    # Hitung autokorelasi 2D dengan zero-padding 2x ukuran menggunakan Fast Fourier Transform
     spec = np.fft.rfft2(x, s=(2 * h, 2 * w))
     ac = np.fft.irfft2(spec * np.conj(spec))[:h, :w]
-    ac /= ac[0, 0]
+    ac /= ac[0, 0]  # normalisasi agar puncak di pergeseran (0,0) bernilai 1.0
     full = ac[::2, ::2]                              # korelasi di pergeseran s = 2k
     half = ac[: full.shape[0], : full.shape[1]]      # korelasi di pergeseran s/2 = k
     score = full - np.maximum(half, 0.0)
@@ -109,18 +126,22 @@ def remove_wall_pattern(mask: np.ndarray) -> tuple[np.ndarray, bool]:
     if not mask.any():
         return mask, False
 
+    # Cek apakah keseluruhan mask memiliki sifat periodik (berulang teratur)
     pattern = periodicity(mask) >= PATTERN_PERIODICITY
 
+    # Deteksi garis grid lurus (horizontal/vertikal) dengan menghitung rasio piksel aktif per baris/kolom
     row_fill = _spread(mask, 2, rows=True, cols=False).mean(axis=1)
     col_fill = _spread(mask, 2, rows=False, cols=True).mean(axis=0)
     grid = np.zeros_like(mask)
     grid[row_fill >= GRID_LINE_FILL, :] = True
     grid[:, col_fill >= GRID_LINE_FILL] = True
+    # Grid dianggap signifikan bila setidaknya 30% piksel mask berada di sepanjang garis grid
     has_grid = grid.any() and (mask & _spread(grid, 3)).sum() >= 0.3 * mask.sum()
 
     if not (pattern or has_grid):
         return mask, False
 
+    # Hapus piksel yang menempel pada garis grid (nat); jika sisa masih periodik, kosongkan seluruhnya
     residual = mask & ~_spread(grid, 3)
     if residual.any() and periodicity(residual) >= PATTERN_PERIODICITY:
         residual = np.zeros_like(mask)
@@ -136,15 +157,19 @@ def extract_crack_components(mask: np.ndarray) -> list[dict[str, Any]]:
         return []
 
     h, w = mask.shape
+    # Dilasi ringan 2 px agar segmen retakan yang terputus sedikit tetap tergabung dalam 1 komponen
     grouped = _spread(mask, 2)
+    # Peta jarak untuk memperkirakan ketebalan/lebar retakan pada tiap piksel
     dist_map = _distance_transform(mask)
 
     visited = np.zeros((h, w), dtype=bool)
     ys, xs = np.nonzero(grouped)
     raw_components: list[dict[str, Any]] = []
 
+    # Daftar 8 arah tetangga (atas, bawah, kiri, kanan, dan 4 diagonal) untuk penelusuran BFS
     neighbors = [(-1, -1), (-1, 0), (-1, 1), (0, -1), (0, 1), (1, -1), (1, 0), (1, 1)]
 
+    # Telusuri setiap piksel aktif untuk mengelompokkan komponen retakan terhubung (BFS)
     for sy, sx in zip(ys.tolist(), xs.tolist()):
         if visited[sy, sx]:
             continue
@@ -157,6 +182,7 @@ def extract_crack_components(mask: np.ndarray) -> list[dict[str, Any]]:
         while q:
             cy, cx = q.popleft()
             if mask[cy, cx]:
+                # Hitung jumlah piksel retak asli dan perbarui batas kotak (bounding box)
                 pts_count += 1
                 if cy < min_y:
                     min_y = cy
@@ -172,9 +198,11 @@ def extract_crack_components(mask: np.ndarray) -> list[dict[str, Any]]:
                     visited[ny, nx] = True
                     q.append((ny, nx))
 
+        # Abaikan bintik kecil yang jumlah pikselnya di bawah ambang minimum
         if pts_count < MIN_COMPONENT_PIXELS:
             continue
 
+        # Hitung estimasi lebar (persentil-95 & rata-rata) dan panjang garis retakan dalam piksel
         crop_mask = mask[min_y : max_y + 1, min_x : max_x + 1]
         crop_dist = dist_map[min_y : max_y + 1, min_x : max_x + 1]
         comp_dists = crop_dist[crop_mask]
@@ -189,6 +217,7 @@ def extract_crack_components(mask: np.ndarray) -> list[dict[str, Any]]:
 
         raw_components.append({
             "area_px": int(pts_count),
+            # Koordinat bounding box dinormalisasi ke rentang [0, 1] terhadap lebar & tinggi gambar
             "bbox": [
                 round(min_x / w, 4),
                 round(min_y / h, 4),
@@ -200,6 +229,7 @@ def extract_crack_components(mask: np.ndarray) -> list[dict[str, Any]]:
             "length_px": round(est_len_px, 1),
         })
 
+    # Urutkan komponen dari yang paling luas dan ambil maksimal MAX_CRACK_COMPONENTS
     raw_components.sort(key=lambda c: c["area_px"], reverse=True)
     result = []
     for idx, comp in enumerate(raw_components[:MAX_CRACK_COMPONENTS], start=1):
@@ -214,10 +244,12 @@ def analyze_crack_pixels(image: Image.Image) -> dict[str, Any]:
     morphological opening, buang garis/motif pola tembok, dan hitung
     komponen multi-retakan beserta ukurannya (px).
     """
+    # Perkecil dimensi gambar jika melebihi MAX_DIM agar ukuran piksel & kecepatan seragam
     rgb = image.convert("RGB")
     if max(rgb.size) > MAX_DIM:
         rgb.thumbnail((MAX_DIM, MAX_DIM), Image.Resampling.LANCZOS)
 
+    # Ubah ke grayscale lalu buat versi halus (kurangi noise) dan latar belakang lokal (blur besar)
     gray = rgb.convert("L")
     smooth = gray.filter(ImageFilter.GaussianBlur(radius=1.2))
     local_bg = gray.filter(ImageFilter.GaussianBlur(radius=15))
@@ -225,19 +257,24 @@ def analyze_crack_pixels(image: Image.Image) -> dict[str, Any]:
     smooth_arr = np.asarray(smooth, dtype=np.float32)
     bg_arr = np.asarray(local_bg, dtype=np.float32)
 
+    # Piksel yang jauh lebih gelap dari latar sekitarnya dianggap kandidat celah retakan
     crack_mask = (bg_arr - smooth_arr) > DARKNESS_THRESHOLD
 
+    # Morphological opening (MinFilter = erosi lalu MaxFilter = dilasi) untuk menghilangkan bintik noise
     mask_img = Image.fromarray(crack_mask.astype(np.uint8) * 255, mode="L")
     cleaned = mask_img.filter(ImageFilter.MinFilter(3)).filter(ImageFilter.MaxFilter(3))
     cleaned_arr = np.asarray(cleaned, dtype=np.uint8) > 127
 
+    # Buang garis pola tembok (nat keramik/bata/motif berulang)
     cleaned_arr, has_pattern = remove_wall_pattern(cleaned_arr)
 
+    # Hitung total piksel retakan dan rasio luas terhadap seluruh area foto
     total_pixels = cleaned_arr.size
     crack_pixels = int(np.sum(cleaned_arr))
     crack_ratio = crack_pixels / total_pixels if total_pixels > 0 else 0.0
     has_features = crack_pixels >= MIN_CRACK_PIXELS and crack_ratio >= MIN_CRACK_RATIO
 
+    # Jika fitur retakan signifikan, pecah menjadi daftar segmen retakan individual
     cracks = extract_crack_components(cleaned_arr) if has_features else []
 
     return {
@@ -267,18 +304,21 @@ def save_crack_overlay(
 ) -> None:
     """Simpan overlay PNG transparan dengan kontur retakan + kotak penanda tiap retakan."""
     h, w = mask.shape
-    rgba = np.zeros((h, w, 4), dtype=np.uint8)
+    rgba = np.zeros((h, w, 4), dtype=np.uint8)  # kanvas transparan penuh (alpha = 0)
 
     if severity is not None:
+        # Buat garis tepi (kontur) retakan dengan mengurangkan hasil dilasi terhadap mask asli
         mask_img = Image.fromarray(mask.astype(np.uint8) * 255, mode="L")
         dilated_arr = np.asarray(mask_img.filter(ImageFilter.MaxFilter(5)), dtype=np.uint8) > 127
         edge_arr = dilated_arr & (~mask)
 
+        # Warnai isi retakan secara semi-transparan dan tepinya secara pekat sesuai tingkat keparahan
         r, g, b = SEVERITY_RGB.get(severity, SEVERITY_RGB["sedang"])
         rgba[mask] = [r, g, b, 55]
         rgba[edge_arr] = [r, g, b, 235]
 
         out_img = Image.fromarray(rgba, mode="RGBA")
+        # Gambar kotak pembatas (bounding box) dan label nomor (#1, #2, ...) untuk setiap segmen retakan
         if cracks:
             draw = ImageDraw.Draw(out_img)
             box_color = (r, g, b, 210)
@@ -299,4 +339,5 @@ def save_crack_overlay(
         out_img.save(output_path, format="PNG")
         return
 
+    # Jika tidak ada retakan (severity=None), simpan overlay kosong transparan
     Image.fromarray(rgba, mode="RGBA").save(output_path, format="PNG")

@@ -44,6 +44,7 @@ from PIL import Image, ImageOps
 from torch.utils.data import DataLoader, Dataset
 from torchvision import models, transforms
 
+# Ekstensi gambar yang dikenali serta konstanta normalisasi standar ImageNet
 IMAGE_EXTS = {".jpg", ".jpeg", ".png", ".bmp", ".webp", ".tif", ".tiff"}
 INPUT_SIZE = 224
 MEAN, STD = [0.485, 0.456, 0.406], [0.229, 0.224, 0.225]
@@ -60,7 +61,7 @@ TRAIN_TF = transforms.Compose([
     transforms.ToTensor(),
     transforms.Normalize(MEAN, STD),
 ])
-# HARUS sama dengan PREPROCESS di model_loader.py
+# Transformasi evaluasi/validasi — HARUS sama dengan PREPROCESS di model_loader.py
 EVAL_TF = transforms.Compose([
     transforms.Resize((INPUT_SIZE, INPUT_SIZE)),
     transforms.ToTensor(),
@@ -69,6 +70,8 @@ EVAL_TF = transforms.Compose([
 
 
 class ImageListDataset(Dataset):
+    """Dataset PyTorch sederhana yang memuat daftar pasangan (path_gambar, label_kelas)."""
+
     def __init__(self, samples: list[tuple[str, int]], tf):
         self.samples, self.tf = samples, tf
 
@@ -77,20 +80,24 @@ class ImageListDataset(Dataset):
 
     def __getitem__(self, i):
         path, label = self.samples[i]
+        # Perbaiki rotasi EXIF dan konversi ke RGB sebelum menerapkan transformasi
         img = ImageOps.exif_transpose(Image.open(path)).convert("RGB")
         return self.tf(img), label
 
 
 def list_images(folder: Path) -> list[Path]:
+    """Mengembalikan daftar terurut seluruh file gambar di dalam folder secara rekursif."""
     return sorted(p for p in folder.rglob("*") if p.suffix.lower() in IMAGE_EXTS)
 
 
 def class_dirs(root: Path) -> list[str]:
+    """Mengembalikan daftar nama subfolder kelas yang terurut secara alfabetis."""
     return sorted(p.name for p in root.iterdir() if p.is_dir())
 
 
 def build_splits(data_dir: Path, split_file: Path, seed: int):
-    """Kembalikan (class_names, {"train": [...], "val": [...], "test": [...]})."""
+    """Membagi dataset menjadi train/val/test dan mengembalikan (class_names, splits)."""
+    # Kasus A: folder sudah terbagi manual menjadi train/ dan val/ (serta opsional test/)
     if (data_dir / "train").is_dir() and (data_dir / "val").is_dir():
         classes = class_dirs(data_dir / "train")
         splits = {}
@@ -104,11 +111,13 @@ def build_splits(data_dir: Path, split_file: Path, seed: int):
             ] if d.is_dir() else []
         return classes, splits
 
+    # Kasus B1: gunakan file split yang pernah disimpan sebelumnya agar evaluasi tetap konsisten
     if split_file.exists():
         saved = json.loads(split_file.read_text(encoding="utf-8"))
         print(f"Memakai pembagian data tersimpan: {split_file}")
         return saved["class_names"], {k: [tuple(s) for s in v] for k, v in saved["splits"].items()}
 
+    # Kasus B2: bagi otomatis secara stratified (70% train, 15% val, 15% test) per kelas
     classes = class_dirs(data_dir)
     rng = random.Random(seed)
     splits = {"train": [], "val": [], "test": []}
@@ -125,6 +134,7 @@ def build_splits(data_dir: Path, split_file: Path, seed: int):
 
 
 def run_epoch(model, loader, device, criterion=None, optimizer=None):
+    """Menjalankan 1 epoch training (jika optimizer diberikan) atau evaluasi (tanpa gradien)."""
     training = optimizer is not None
     model.train(training)
     total_loss, preds, labels = 0.0, [], []
@@ -145,6 +155,7 @@ def run_epoch(model, loader, device, criterion=None, optimizer=None):
 
 
 def metrics(preds, labels, n):
+    """Menghitung akurasi keseluruhan, macro F1-score, dan confusion matrix ukuran n x n."""
     cm = np.zeros((n, n), dtype=int)
     for t, p in zip(labels, preds):
         cm[t, p] += 1
@@ -159,6 +170,7 @@ def metrics(preds, labels, n):
 
 
 def main():
+    """Titik masuk CLI untuk menjalankan training, early stopping, dan evaluasi data test."""
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("data_dir", type=Path)
     ap.add_argument("--out", type=Path, default=Path("weights/resnet18_retrained.pth"))
@@ -172,6 +184,7 @@ def main():
     ap.add_argument("--no-pretrained", action="store_true", help="jangan pakai bobot ImageNet (tidak disarankan)")
     args = ap.parse_args()
 
+    # Tetapkan random seed agar proses training dapat direproduksi
     random.seed(args.seed); np.random.seed(args.seed); torch.manual_seed(args.seed)
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     print(f"Device: {device}")
@@ -185,16 +198,18 @@ def main():
     if not splits["train"] or not splits["val"]:
         raise SystemExit("Data train/val kosong.")
 
+    # Siapkan DataLoader untuk batch data latih dan validasi
     train_dl = DataLoader(ImageListDataset(splits["train"], TRAIN_TF), args.batch_size, shuffle=True,
                           num_workers=args.workers, pin_memory=device.type == "cuda")
     val_dl = DataLoader(ImageListDataset(splits["val"], EVAL_TF), args.batch_size, num_workers=args.workers)
 
+    # Muat arsitektur ResNet-18 pretrained ImageNet lalu ganti head klasifikasi (Dropout + Linear)
     weights = None if args.no_pretrained else models.ResNet18_Weights.IMAGENET1K_V1
     model = models.resnet18(weights=weights)
     model.fc = nn.Sequential(nn.Dropout(0.3), nn.Linear(model.fc.in_features, n))
     model.to(device)
 
-    # Bobot kelas: kelas yang gambarnya sedikit diberi bobot lebih besar
+    # Bobot kelas: kelas yang gambarnya sedikit diberi bobot lebih besar untuk mengatasi imbalance
     counts = Counter(l for _, l in splits["train"])
     class_w = torch.tensor([len(splits["train"]) / (n * max(counts[k], 1)) for k in range(n)],
                            dtype=torch.float32, device=device)
@@ -202,6 +217,7 @@ def main():
 
     best_f1, best_acc, bad_epochs = -1.0, 0.0, 0
     for epoch in range(1, args.epochs + 1):
+        # Fase 1 (warm-up): latih layer fc saja; Fase 2 (fine-tuning): buka seluruh layer jaringan
         if epoch == 1 or epoch == args.warmup_epochs + 1:
             warm = epoch <= args.warmup_epochs
             for name, p in model.named_parameters():
@@ -221,6 +237,7 @@ def main():
         print(f"Epoch {epoch:>3}/{args.epochs}  train loss {tr_loss:.4f} acc {tr_acc:.3f}  |  "
               f"val loss {va_loss:.4f} acc {va_acc:.3f} F1 {va_f1:.3f}  ({time.time() - t0:.0f}s)")
 
+        # Simpan checkpoint apabila Macro F1 validasi mencetak rekor terbaik baru
         if va_f1 > best_f1:
             best_f1, best_acc, bad_epochs = va_f1, va_acc, 0
             # Simpan Linear di kunci "fc.*" agar cocok dengan model_loader (fc = nn.Linear)
@@ -234,6 +251,7 @@ def main():
             }, args.out)
             print(f"   [OK] model terbaik disimpan ke {args.out}")
         else:
+            # Hentikan training lebih awal (early stopping) bila validasi stagnan selama `patience` epoch
             bad_epochs += 1
             if bad_epochs >= args.patience:
                 print(f"Early stopping: val F1 tidak naik selama {args.patience} epoch.")
@@ -241,6 +259,7 @@ def main():
 
     print(f"\nVal terbaik: acc {best_acc:.4f}, macro F1 {best_f1:.4f}")
 
+    # Evaluasi akhir menggunakan bobot terbaik pada data test yang belum pernah dilihat saat training
     if splits["test"]:
         ckpt = torch.load(args.out, map_location=device, weights_only=False)
         test_model = models.resnet18(weights=None)

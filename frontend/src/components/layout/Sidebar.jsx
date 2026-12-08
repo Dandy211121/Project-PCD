@@ -1,3 +1,7 @@
+/**
+ * Komponen Sidebar navigasi utama StrukturScan: menampilkan logo merek,
+ * tombol ciutkan/perluas sidebar, daftar menu 5 halaman, dan indikator status server backend.
+ */
 import React from 'react';
 import {
   IconChevronLeft,
@@ -9,6 +13,7 @@ import {
 } from '../ui/Icons';
 import styles from './Sidebar.module.css';
 
+// Daftar menu navigasi aplikasi beserta ikon masing-masing
 const NAV_ITEMS = [
   { id: 'ringkasan', label: 'Ringkasan', icon: IconRingkasan },
   { id: 'upload', label: 'Unggah', icon: IconUpload },
@@ -26,6 +31,7 @@ export function Sidebar({
   onCloseMobile,
   backendOnline = null,
 }) {
+  // Tentukan teks status koneksi server backend pada bagian bawah sidebar
   const statusLabel =
     backendOnline === true
       ? 'Siap digunakan'
@@ -46,6 +52,7 @@ export function Sidebar({
       aria-label="Navigasi utama"
     >
       <div>
+        {/* Baris identitas merek & tombol toggle lebar sidebar */}
         <div className={styles.brandRow}>
           <div className={styles.brand}>
             <div className={styles.logoBox} aria-hidden="true">
@@ -71,6 +78,7 @@ export function Sidebar({
           </button>
         </div>
 
+        {/* Daftar tombol navigasi halaman */}
         <nav className={styles.nav}>
           {NAV_ITEMS.map((item) => {
             const Icon = item.icon;
@@ -97,6 +105,7 @@ export function Sidebar({
         </nav>
       </div>
 
+      {/* Indikator status koneksi ke API backend & kesiapan model AI */}
       <div className={styles.footer} title={`${statusLabel}: ${statusDetail}`}>
         <span
           className={`${styles.statusDot} ${

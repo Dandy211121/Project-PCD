@@ -1,11 +1,17 @@
+/**
+ * Utilitas pembuat panduan penjelasan dan rekomendasi perbaikan
+ * berdasarkan hasil klasifikasi serta tingkat keparahan retakan.
+ */
 import { formatPercent, isCrack, isPatternWall, needsCheck } from './severity';
 
+/** Menyusun ringkasan angka metrik PCD (jumlah segmen & persentase luas area retakan). */
 function metricText(inspection) {
   const count = inspection?.crack_count || 0;
   const countStr = count > 1 ? `${count} garis retakan terpisah, ` : '';
   return `${countStr}sekitar ${formatPercent(inspection?.crack_ratio)} dari luas foto`;
 }
 
+// Kumpulan template penjelasan, tenggat waktu, dan daftar saran tindakan untuk setiap kondisi
 const PLANS = {
   normal: {
     title: 'Kondisi baik',
@@ -84,6 +90,7 @@ const PLANS = {
   },
 };
 
+/** Memilih paket panduan (judul, penjelasan, saran, peringatan) yang sesuai dengan satu hasil inspeksi. */
 export function getResultGuide(inspection) {
   let key = 'normal';
   if (isCrack(inspection)) key = inspection?.severity || 'sedang';

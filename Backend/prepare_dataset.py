@@ -22,10 +22,12 @@ import shutil
 from collections import Counter, defaultdict
 from pathlib import Path
 
+# Ekstensi gambar yang diproses serta daftar 4 kelas target proyek
 IMAGE_EXTS = {".jpg", ".jpeg", ".png", ".bmp", ".webp", ".tif", ".tiff"}
 CLASSES = ["0_normal_smooth", "1_texture_porous", "2_crack", "3_bukan_dinding"]
-N, T, C, X = CLASSES  # singkatan
+N, T, C, X = CLASSES  # singkatan: Normal, Tekstur, Crack (retak), Bukan dinding
 
+# Kategori tekstur dari dataset DTD yang mewakili permukaan bermotif/berpori (bukan retak)
 DTD_PATTERNS = {
     "banded", "chequered", "dotted", "grid", "lined", "striped", "zigzagged",
     "honeycombed", "marbled", "stratified", "paisley", "polka-dotted", "pitted",
@@ -34,15 +36,18 @@ DTD_PATTERNS = {
 
 
 def _exact(*names):
+    """Helper aturan pencocokan: True jika nama folder sama persis (case-insensitive)."""
     names = {n.lower() for n in names}
     return lambda part: part in names
 
 
 def _contains(*words):
+    """Helper aturan pencocokan: True jika nama folder mengandung salah satu kata."""
     return lambda part: any(w in part for w in words)
 
 
 def _contains_not(word, *excluded):
+    """Helper aturan pencocokan: True jika mengandung `word` tetapi tidak mengandung kata pengecualian."""
     return lambda part: word in part and not any(e in part for e in excluded)
 
 
@@ -93,12 +98,13 @@ SOURCES = {
 
 
 def label_for(path: Path, root: Path, rules) -> str | None:
+    """Menentukan kelas tujuan sebuah file foto berdasarkan nama folder induknya."""
     parts = [p.lower() for p in path.relative_to(root).parts[:-1]]
-    for part in reversed(parts):  # folder terdekat dulu
+    for part in reversed(parts):  # periksa dari folder terdekat dengan file terlebih dahulu
         for match, target in rules:
             if match(part):
                 return target
-    # coco: gambar langsung di folder sumber
+    # Kasus khusus seperti COCO: gambar diletakkan langsung di dalam folder sumber tanpa subfolder
     for match, target in rules:
         if match(""):
             return target
@@ -124,11 +130,13 @@ def collect_masonry(root: Path, found) -> None:
             m = masks.get(f.stem)
             if f.suffix.lower() not in IMAGE_EXTS or m is None:
                 continue
+            # Jika mask memiliki lebih dari 20 piksel terang, foto dikategorikan sebagai retak
             has_crack = (np.asarray(Image.open(m).convert("L")) > 127).sum() > 20
             found[C if has_crack else T]["masonry"].append(f)
 
 
 def collect(src_root: Path):
+    """Memindai semua sumber di `src_root` dan mengelompokkan file menurut kelas -> sumber."""
     found = defaultdict(lambda: defaultdict(list))  # kelas -> sumber -> [file]
     for name, cfg in SOURCES.items():
         root = src_root / name
@@ -150,14 +158,16 @@ def collect(src_root: Path):
 
 
 def pick(found, per_class: int, rng: random.Random):
+    """Memilih foto per kelas: seluruh sumber prioritas diambil, sisa kuota dibagi merata dari sumber lain."""
     chosen = {}
     for cls in CLASSES:
         by_source = found.get(cls, {})
         files = []
+        # Ambil semua foto dari sumber prioritas (foto lapangan & koreksi pengguna)
         for name, items in by_source.items():
             if SOURCES[name]["priority"]:
                 files += [(name, f) for f in items]
-        # kuota sisa dibagi merata ke dataset lain (round-robin acak)
+        # Kuota sisa dibagi merata ke dataset non-prioritas secara round-robin acak
         others = {n: rng.sample(v, len(v)) for n, v in by_source.items() if not SOURCES[n]["priority"]}
         remaining = max(per_class - len(files), 0)
         while remaining > 0 and any(others.values()):
@@ -172,6 +182,7 @@ def pick(found, per_class: int, rng: random.Random):
 
 
 def main():
+    """Titik masuk CLI: pindai dataset mentah, pilih sampel berimbang, dan salin ke folder tujuan."""
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--sumber", type=Path, default=Path("dataset_mentah"))
     ap.add_argument("--tujuan", type=Path, default=Path("dataset"))
@@ -196,12 +207,14 @@ def main():
     if missing:
         print(f"  (belum diunduh / tidak ada foto: {', '.join(missing)})")
 
+    # Jika flag --bersihkan aktif, hapus isi folder kelas tujuan sebelumnya
     if args.bersihkan and args.tujuan.exists():
         for cls in CLASSES:
             shutil.rmtree(args.tujuan / cls, ignore_errors=True)
         for split_file in args.tujuan.parent.glob("weights/*.split.json"):
             print(f"  catatan: {split_file} memakai pembagian data lama; hapus bila ingin dibagi ulang")
 
+    # Pilih sampel dan salin dengan nama file datar (prefix nama sumber) untuk mencegah bentrok nama
     chosen = pick(found, args.per_kelas, random.Random(args.seed))
     print("\nMenyalin ke", args.tujuan)
     for cls, files in chosen.items():
@@ -214,6 +227,7 @@ def main():
             if not dst.exists():
                 shutil.copy2(f, dst)
 
+    # Cetak ringkasan komposisi akhir dataset dan beri peringatan bila ada kelas kosong/timpang
     print("\nHasil akhir:")
     counts = {cls: len(list((args.tujuan / cls).glob("*"))) for cls in CLASSES}
     for cls, n in counts.items():
