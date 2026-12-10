@@ -23,6 +23,7 @@ _MIGRATIONS = [
     ("crack_count", "INTEGER NOT NULL DEFAULT 0"),
     ("cracks_json", "TEXT NOT NULL DEFAULT '[]'"),
     ("user_feedback", "TEXT NOT NULL DEFAULT ''"),
+    ("batch_id", "TEXT NOT NULL DEFAULT ''"),
 ]
 
 
@@ -57,7 +58,8 @@ def init_db() -> None:
                 status TEXT NOT NULL DEFAULT 'Baru',
                 crack_count INTEGER NOT NULL DEFAULT 0,
                 cracks_json TEXT NOT NULL DEFAULT '[]',
-                user_feedback TEXT NOT NULL DEFAULT ''
+                user_feedback TEXT NOT NULL DEFAULT '',
+                batch_id TEXT NOT NULL DEFAULT ''
             )
             """
         )
@@ -127,6 +129,7 @@ def insert_inspection(
     review_flag: str = "",
     crack_count: int = 0,
     cracks: list[dict[str, Any]] | None = None,
+    batch_id: str = "",
 ) -> dict[str, Any]:
     """Menyimpan satu hasil inspeksi baru ke database dan mengembalikan record lengkapnya."""
     now = datetime.now()
@@ -140,8 +143,8 @@ def insert_inspection(
                 id, structure, category, inspector, date, created_at,
                 image_filename, overlay_filename, predicted_class, severity, confidence,
                 probabilities_json, crack_ratio, review_flag, status,
-                crack_count, cracks_json, user_feedback
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Baru', ?, ?, '')
+                crack_count, cracks_json, user_feedback, batch_id
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Baru', ?, ?, '', ?)
             """,
             (
                 inspection_id,
@@ -160,6 +163,7 @@ def insert_inspection(
                 review_flag,
                 crack_count,
                 json.dumps(cracks or []),
+                batch_id,
             ),
         )
         conn.commit()

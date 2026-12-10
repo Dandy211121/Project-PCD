@@ -175,4 +175,52 @@
     box-shadow: none !important;
     padding: 0 !important;
   }
+
+  /* Saat dicetak, tabel rekap dibuat lebih rapat agar muat di lebar kertas A4 */
+  .tableWrap {
+    overflow: visible;
+  }
+
+  .recapTable {
+    font-size: 10px;
+  }
+
+  .recapTable th,
+  .recapTable td,
+  .recapTable td:global(.mono-num) {
+    padding: 4px 5px;
+    white-space: normal;
+  }
+
+  .recapTable tr,
+  .appendixItem {
+    break-inside: avoid;
+  }
+
+  /* Foto lampiran diperkecil agar beberapa titik muat dalam satu halaman */
+  .appendix {
+    gap: var(--space-3);
+  }
+
+  .appendixGrid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .appendixGrid img {
+    max-height: 62mm;
+  }
+}
+
+/* Paragraf ringkasan peringkat keparahan pada laporan gabungan */
+.rankNote {
+  margin-bottom: var(--space-4);
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--text-secondary);
+}
+
+/* Angka (ID, tanggal, persen) dan judul kolom tidak dipatah agar tabel rekap tetap rapi */
+.recapTable th,
+.recapTable td:global(.mono-num) {
+  white-space: nowrap;
 }

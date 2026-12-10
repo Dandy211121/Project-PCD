@@ -42,7 +42,9 @@ export default function App() {
   const [loadingData, setLoadingData] = useState(true);
 
   const activePage = route.page;
-  const selectedId = route.id;
+  // Rute #/laporan/BATCH-... membuka laporan gabungan satu kelompok unggahan folder
+  const batchId = route.id && route.id.startsWith('BATCH-') ? route.id : null;
+  const selectedId = batchId ? null : route.id;
 
   // Dengarkan perubahan hash URL (mis. saat pengguna menekan tombol Back/Forward browser)
   useEffect(() => {
@@ -160,7 +162,9 @@ export default function App() {
           <LaporanPage
             inspections={inspections}
             inspection={selected}
+            batchId={batchId}
             onSelect={(id) => navigate('laporan', id)}
+            onSelectBatch={(id) => navigate('laporan', id)}
             onGoUpload={() => navigate('upload')}
           />
         );
@@ -182,6 +186,7 @@ export default function App() {
               if (id) openResult(id);
             }}
             onBatchDone={refreshData}
+            onOpenBatch={(id) => navigate('laporan', id)}
             onOpen={openResult}
             onNotify={notify}
           />

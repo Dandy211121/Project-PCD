@@ -251,6 +251,7 @@ async def predict_crack(
     category: str = Form("Beton"),
     inspector: str = Form(""),
     force: bool = Form(False),
+    batch_id: str = Form(""),
 ):
     """Menerima unggahan foto, memvalidasi, menganalisis retakan (AI + PCD), dan menyimpan hasilnya."""
     model = model_state["model"]
@@ -321,6 +322,8 @@ async def predict_crack(
         review_flag=analysis["review_flag"],
         crack_count=analysis["crack_count"],
         cracks=analysis["cracks"],
+        # ID kelompok unggahan folder/multi-foto agar hasilnya bisa digabung jadi satu laporan
+        batch_id=batch_id.strip()[:64],
     )
 
     return {

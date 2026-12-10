@@ -3,7 +3,7 @@
  * 1. Laporan satu pemeriksaan (fakta, foto overlay, panduan, tabel segmen retak, skor probabilitas).
  * 2. Laporan gabungan proyek (memilih beberapa titik inspeksi untuk direkap menjadi 1 dokumen PDF).
  */
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { ResultGuide } from '../components/ResultGuide';
 import { ResultImage } from '../components/ResultImage';
 import { Button } from '../components/ui/Button';
@@ -12,29 +12,81 @@ import { EmptyState } from '../components/ui/EmptyState';
 import { getResultGuide } from '../utils/recommendations';
 import {
   SEVERITY_META,
+  SEVERITY_RANK,
   STRUCTURE_CATEGORIES,
   conditionLabel,
   formatPercent,
   isCrack,
+  needsCheck,
 } from '../utils/severity';
 import styles from './LaporanPage.module.css';
 
-export function LaporanPage({ inspections = [], inspection, onSelect, onGoUpload }) {
-  const [mode, setMode] = useState('single'); // single (1 inspeksi) | combined (gabungan proyek)
-  const [projectTitle, setProjectTitle] = useState('Laporan Gabungan Inspeksi Struktur');
+const DEFAULT_TITLE = 'Laporan Gabungan Inspeksi Struktur';
+
+/**
+ * Skor prioritas untuk pengurutan: kritis > berat > sedang > ringan > perlu dicek > normal.
+ * Di dalam tingkat yang sama, luas area retakan yang lebih besar ditaruh lebih atas.
+ */
+function priorityScore(item) {
+  if (isCrack(item)) return SEVERITY_RANK[item.severity] ?? 1;
+  return needsCheck(item) ? 0.5 : 0;
+}
+
+function rankInspections(items) {
+  return [...items].sort(
+    (a, b) =>
+      priorityScore(b) - priorityScore(a) ||
+      (b.crack_ratio || 0) - (a.crack_ratio || 0) ||
+      (b.confidence || 0) - (a.confidence || 0)
+  );
+}
+
+/** Mengelompokkan inspeksi berdasarkan batch_id (hasil unggah folder/multi-foto). */
+function groupBatches(inspections) {
+  const map = new Map();
+  for (const item of inspections) {
+    if (!item.batch_id) continue;
+    if (!map.has(item.batch_id)) map.set(item.batch_id, []);
+    map.get(item.batch_id).push(item);
+  }
+  return [...map.entries()].map(([id, items]) => {
+    const firstPath = items[items.length - 1]?.structure || '';
+    const folder = firstPath.includes('/') ? firstPath.split('/')[0] : '';
+    return { id, items, folder, date: items[items.length - 1]?.created_at || '' };
+  });
+}
+
+export function LaporanPage({ inspections = [], inspection, batchId, onSelect, onSelectBatch, onGoUpload }) {
+  const [mode, setMode] = useState(batchId ? 'combined' : 'single'); // single | combined (gabungan proyek)
+  const [projectTitle, setProjectTitle] = useState(DEFAULT_TITLE);
   const [catFilter, setCatFilter] = useState('all');
   const [excludedIds, setExcludedIds] = useState(() => new Set()); // daftar ID yang tidak dicentang di mode gabungan
   const [reportDate] = useState(() => new Date().toISOString().slice(0, 10));
 
-  // Saring daftar kandidat inspeksi pada mode gabungan berdasarkan jenis struktur
-  const filteredPool = useMemo(() => {
-    if (catFilter === 'all') return inspections;
-    return inspections.filter((i) => i.category === catFilter);
-  }, [inspections, catFilter]);
+  const batches = useMemo(() => groupBatches(inspections), [inspections]);
+  const activeBatch = batches.find((b) => b.id === batchId) || null;
 
-  // Daftar final inspeksi yang dicentang untuk disertakan dalam laporan gabungan
+  // Saat membuka laporan satu batch (mis. setelah impor folder), pindah ke mode gabungan dan atur judulnya
+  useEffect(() => {
+    if (!batchId) return;
+    setMode('combined');
+    setExcludedIds(new Set());
+    setCatFilter('all');
+    const batch = batches.find((b) => b.id === batchId);
+    setProjectTitle(batch?.folder ? `Laporan Gabungan: ${batch.folder}` : DEFAULT_TITLE);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [batchId, activeBatch?.folder]);
+
+  // Kandidat inspeksi mode gabungan: satu batch tertentu atau seluruh riwayat, lalu disaring per jenis struktur
+  const filteredPool = useMemo(() => {
+    const source = batchId ? inspections.filter((i) => i.batch_id === batchId) : inspections;
+    if (catFilter === 'all') return source;
+    return source.filter((i) => i.category === catFilter);
+  }, [inspections, batchId, catFilter]);
+
+  // Daftar final yang dicentang, diurutkan dari tingkat keparahan tertinggi
   const combinedItems = useMemo(
-    () => filteredPool.filter((i) => !excludedIds.has(i.id)),
+    () => rankInspections(filteredPool.filter((i) => !excludedIds.has(i.id))),
     [filteredPool, excludedIds]
   );
 
@@ -72,6 +124,13 @@ export function LaporanPage({ inspections = [], inspection, onSelect, onGoUpload
   const combinedUrgent = combinedCracks.filter(
     (i) => i.severity === 'kritis' || i.severity === 'berat'
   );
+  const worst = combinedCracks[0] || null; // sudah terurut, jadi elemen pertama = paling parah
+  // Jumlah titik per tingkat keparahan untuk ringkasan distribusi
+  const severityCounts = ['kritis', 'berat', 'sedang', 'ringan'].map((key) => ({
+    key,
+    label: SEVERITY_META[key].label,
+    count: combinedCracks.filter((i) => i.severity === key).length,
+  }));
 
   return (
     <div>
@@ -210,6 +269,21 @@ export function LaporanPage({ inspections = [], inspection, onSelect, onGoUpload
           <Card className={`${styles.picker} ${styles.noPrint}`}>
             <div className="form-grid">
               <label className="field">
+                <span className="field-label">Sumber foto</span>
+                <select
+                  className="input"
+                  value={batchId || ''}
+                  onChange={(e) => onSelectBatch?.(e.target.value || null)}
+                >
+                  <option value="">Semua riwayat (pilih manual)</option>
+                  {batches.map((b) => (
+                    <option key={b.id} value={b.id}>
+                      {b.folder ? `Folder ${b.folder}` : b.id} · {b.items.length} foto · {b.date.slice(0, 16)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="field">
                 <span className="field-label">Judul laporan gabungan / nama proyek</span>
                 <input
                   type="text"
@@ -261,6 +335,12 @@ export function LaporanPage({ inspections = [], inspection, onSelect, onGoUpload
             </header>
 
             <dl className={styles.facts}>
+              {batchId && (
+                <div>
+                  <dt>Kelompok unggahan</dt>
+                  <dd className="mono-num">{batchId}</dd>
+                </div>
+              )}
               <div>
                 <dt>Total titik diperiksa</dt>
                 <dd className="mono-num">{combinedItems.length}</dd>
@@ -279,12 +359,32 @@ export function LaporanPage({ inspections = [], inspection, onSelect, onGoUpload
               </div>
             </dl>
 
-            {/* Tabel rekapitulasi seluruh titik pemeriksaan yang dipilih */}
+            {/* Ringkasan peringkat: kerusakan terparah dan distribusi tingkat keparahan */}
+            <h3 className={styles.subHead}>Peringkat tingkat keparahan</h3>
+            <p className={styles.rankNote}>
+              {worst ? (
+                <>
+                  Kerusakan paling parah ada pada <strong>{worst.structure}</strong> ({worst.id}) dengan tingkat{' '}
+                  <strong>{SEVERITY_META[worst.severity]?.label || worst.severity}</strong> dan luas retakan{' '}
+                  {formatPercent(worst.crack_ratio)} dari foto.{' '}
+                </>
+              ) : (
+                'Tidak ada retakan yang terdeteksi pada foto yang dipilih. '
+              )}
+              Distribusi:{' '}
+              {severityCounts.map((s) => `${s.label} ${s.count}`).join(', ')}, perlu dicek{' '}
+              {combinedItems.filter((i) => needsCheck(i)).length}, normal{' '}
+              {combinedItems.filter((i) => !isCrack(i) && !needsCheck(i)).length}. Tabel dan lampiran di bawah
+              diurutkan dari kerusakan paling parah.
+            </p>
+
+            {/* Tabel rekapitulasi seluruh titik pemeriksaan, terurut dari prioritas tertinggi */}
             <h3 className={styles.subHead}>Rekap seluruh titik pemeriksaan</h3>
             <div className={styles.tableWrap}>
               <table className={styles.recapTable}>
                 <thead>
                   <tr>
+                    <th>Peringkat</th>
                     <th>ID</th>
                     <th>Lokasi / Struktur</th>
                     <th>Jenis</th>
@@ -296,8 +396,9 @@ export function LaporanPage({ inspections = [], inspection, onSelect, onGoUpload
                   </tr>
                 </thead>
                 <tbody>
-                  {combinedItems.map((item) => (
+                  {combinedItems.map((item, idx) => (
                     <tr key={item.id}>
+                      <td className="mono-num">{idx + 1}</td>
                       <td className="mono-num">{item.id}</td>
                       <td>{item.structure}</td>
                       <td>{item.category}</td>
@@ -317,13 +418,13 @@ export function LaporanPage({ inspections = [], inspection, onSelect, onGoUpload
             {/* Lampiran foto + rekomendasi ringkas untuk setiap titik */}
             <h3 className={styles.subHead}>Lampiran foto dan rekomendasi per titik</h3>
             <div className={styles.appendix}>
-              {combinedItems.map((item) => {
+              {combinedItems.map((item, idx) => {
                 const g = getResultGuide(item);
                 return (
                   <article key={item.id} className={styles.appendixItem}>
                     <div className={styles.appendixHead}>
                       <strong>
-                        {item.id} — {item.structure}
+                        #{idx + 1} · {item.id} — {item.structure}
                       </strong>
                       <span>
                         {item.category} · {item.date}

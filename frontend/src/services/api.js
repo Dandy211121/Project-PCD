@@ -90,6 +90,8 @@ export async function predictCrackImage(file, meta = {}) {
   if (meta.structure) formData.append('structure', meta.structure);
   if (meta.category) formData.append('category', meta.category);
   if (meta.inspector) formData.append('inspector', meta.inspector);
+  // ID kelompok unggahan (folder/multi-foto) agar hasilnya bisa digabung menjadi satu laporan
+  if (meta.batchId) formData.append('batch_id', meta.batchId);
   // Jika force=true, backend melewati penolakan PhotoGate & kelas bukan_dinding
   if (meta.force) formData.append('force', 'true');
 

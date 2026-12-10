@@ -161,3 +161,24 @@
   align-items: center;
   gap: var(--space-3);
 }
+
+/* Baris tombol impor folder di bawah area drag-and-drop */
+.folderRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+}
+
+.folderHint {
+  flex: 1 1 260px;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.batchHeaderActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}

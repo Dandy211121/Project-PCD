@@ -103,3 +103,10 @@
     animation: backdropFade 140ms var(--ease-standard);
   }
 }
+
+/* Tautan lewati tidak perlu ikut tercetak di setiap halaman PDF */
+@media print {
+  .skip {
+    display: none !important;
+  }
+}
