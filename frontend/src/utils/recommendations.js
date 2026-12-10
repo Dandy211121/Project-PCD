@@ -4,11 +4,9 @@
  */
 import { formatPercent, isCrack, isPatternWall, needsCheck } from './severity';
 
-/** Menyusun ringkasan angka metrik PCD (jumlah segmen & persentase luas area retakan). */
+/** Menyusun ringkasan angka metrik PCD (persentase luas area retakan). */
 function metricText(inspection) {
-  const count = inspection?.crack_count || 0;
-  const countStr = count > 1 ? `${count} garis retakan terpisah, ` : '';
-  return `${countStr}sekitar ${formatPercent(inspection?.crack_ratio)} dari luas foto`;
+  return `sekitar ${formatPercent(inspection?.crack_ratio)} dari luas foto`;
 }
 
 // Kumpulan template penjelasan, tenggat waktu, dan daftar saran tindakan untuk setiap kondisi

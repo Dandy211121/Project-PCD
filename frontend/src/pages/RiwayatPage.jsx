@@ -249,7 +249,6 @@ export function RiwayatPage({ inspections = [], isLoading = false, onOpen, onGoU
                       {item.inspector && item.inspector !== '-' ? ` · ${item.inspector}` : ''}
                       {' · '}
                       <span className="mono-num">{item.created_at}</span>
-                      {item.crack_count > 1 ? ` · ${item.crack_count} retakan` : ''}
                     </span>
                   </span>
                   <span className={styles.side}>

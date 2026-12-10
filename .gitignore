@@ -12,6 +12,7 @@ dist/
 # Local Database, Uploads & Model Weights
 Backend/inspections.db
 Backend/uploads/
+Backend/feedback_foto/
 Backend/weights/*.pth
 Backend/weights/*.pt
 

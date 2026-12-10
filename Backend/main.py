@@ -48,7 +48,7 @@ from photo_gate import PhotoGate
 # Ekstensi gambar yang diizinkan untuk disimpan ke disk
 ALLOWED_IMAGE_EXTS = {".jpg", ".jpeg", ".png", ".bmp", ".webp", ".tif", ".tiff"}
 # Folder tujuan penyalinan foto hasil koreksi pengguna untuk bahan retraining
-FEEDBACK_DATASET_DIR = Path(__file__).parent / "dataset_mentah" / "foto_sendiri"
+FEEDBACK_DATASET_DIR = Path(__file__).parent / "feedback_foto"
 
 # Menyimpan instance model ResNet-18, error pemuatan (jika ada), dan PhotoGate di memori
 model_state: dict[str, object] = {"model": None, "load_error": None, "gate": None}
@@ -144,7 +144,6 @@ def export_inspections_csv():
         "Hasil Prediksi",
         "Tingkat Keparahan",
         "Keyakinan (%)",
-        "Jumlah Retakan",
         "Luas Area Retakan (%)",
         "Koreksi Pengguna",
     ])
@@ -160,7 +159,6 @@ def export_inspections_csv():
             item["predicted_class"],
             item["severity"],
             f"{(item.get('confidence') or 0) * 100:.1f}",
-            item.get("crack_count", 0),
             f"{(item.get('crack_ratio') or 0) * 100:.2f}",
             fb.get("correct_class", ""),
         ])
@@ -225,7 +223,7 @@ def submit_feedback(inspection_id: str, payload: FeedbackPayload):
         target_dir.mkdir(parents=True, exist_ok=True)
         dst = target_dir / f"{inspection_id}_{image_path.name}"
         shutil.copy2(image_path, dst)
-        saved_rel = f"dataset_mentah/foto_sendiri/{payload.correct_class}/{dst.name}"
+        saved_rel = f"feedback_foto/{payload.correct_class}/{dst.name}"
 
     fb_record = {
         "correct_class": payload.correct_class,

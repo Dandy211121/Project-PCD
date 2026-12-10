@@ -316,7 +316,6 @@ export function UploadPage({ onUploaded, onBatchDone, onOpen, onNotify }) {
                     {item.status === 'done' && item.result && (
                       <span className={styles.batchMeta}>
                         {conditionLabel(item.result)}
-                        {item.result.crack_count > 0 ? ` · ${item.result.crack_count} retakan` : ''}
                       </span>
                     )}
                     {(item.status === 'rejected' || item.status === 'error') && (

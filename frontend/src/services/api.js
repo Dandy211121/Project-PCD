@@ -135,7 +135,6 @@ export function downloadInspectionsCsv(rows, filename = 'riwayat-strukturscan.cs
     'Hasil Prediksi',
     'Tingkat Keparahan',
     'Keyakinan (%)',
-    'Jumlah Retakan',
     'Luas Area Retakan (%)',
     'Koreksi Pengguna',
   ];
@@ -153,7 +152,6 @@ export function downloadInspectionsCsv(rows, filename = 'riwayat-strukturscan.cs
         item.predicted_class,
         item.severity,
         ((item.confidence || 0) * 100).toFixed(1),
-        item.crack_count || 0,
         ((item.crack_ratio || 0) * 100).toFixed(2),
         item.feedback?.correct_class || '',
       ]

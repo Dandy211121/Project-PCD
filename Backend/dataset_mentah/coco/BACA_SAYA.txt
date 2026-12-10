@@ -1,4 +1,0 @@
-COCO val2017 (foto bukan tembok)
-Unduh : http://images.cocodataset.org/zips/val2017.zip  (+-1 GB)
-Taruh : ekstrak ke folder ini (akan muncul folder val2017 berisi .jpg).
-Dipakai: semua -> bukan dinding

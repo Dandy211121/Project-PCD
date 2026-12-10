@@ -185,10 +185,6 @@ export function HasilPage({
                   <dd>{SEVERITY_META[inspection.severity]?.label || '-'}</dd>
                 </div>
                 <div>
-                  <dt>Jumlah retakan</dt>
-                  <dd className="mono-num">{inspection.crack_count || 1} garis</dd>
-                </div>
-                <div>
                   <dt>Luas area retakan</dt>
                   <dd className="mono-num">{formatPercent(inspection.crack_ratio)} dari foto</dd>
                 </div>

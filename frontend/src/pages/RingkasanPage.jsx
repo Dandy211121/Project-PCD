@@ -258,7 +258,6 @@ export function RingkasanPage({ inspections = [], isLoading = false, onOpen, onG
                       <span className={styles.prioName}>{item.structure}</span>
                       <span className={styles.prioMeta}>
                         {item.category} · area {formatPercent(item.crack_ratio)}
-                        {item.crack_count > 1 ? ` · ${item.crack_count} retakan` : ''}
                       </span>
                     </div>
                     <SeverityBadge

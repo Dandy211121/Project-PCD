@@ -66,7 +66,6 @@ export function LaporanPage({ inspections = [], inspection, onSelect, onGoUpload
   };
 
   const crack = isCrack(inspection);
-  const cracksList = Array.isArray(inspection.cracks) ? inspection.cracks : [];
   // Urutkan skor probabilitas kelas dari tertinggi ke terendah untuk tabel rincian
   const scores = Object.entries(inspection.probabilities || {}).sort((a, b) => b[1] - a[1]);
   const combinedCracks = combinedItems.filter((i) => isCrack(i));
@@ -160,10 +159,6 @@ export function LaporanPage({ inspections = [], inspection, onSelect, onGoUpload
                   <dd>{SEVERITY_META[inspection.severity]?.label || '-'}</dd>
                 </div>
                 <div>
-                  <dt>Jumlah retakan</dt>
-                  <dd className="mono-num">{inspection.crack_count || 1} segmen</dd>
-                </div>
-                <div>
                   <dt>Luas area retakan</dt>
                   <dd className="mono-num">{formatPercent(inspection.crack_ratio)} dari foto</dd>
                 </div>
@@ -182,37 +177,6 @@ export function LaporanPage({ inspections = [], inspection, onSelect, onGoUpload
 
           {/* Penjelasan kondisi dan saran perbaikan */}
           <ResultGuide inspection={inspection} />
-
-          {/* Tabel dimensi tiap segmen retakan yang terdeteksi modul PCD */}
-          {crack && cracksList.length > 0 && (
-            <>
-              <h3 className={styles.subHead}>Rincian retakan terdeteksi ({cracksList.length} segmen)</h3>
-              <div className={styles.tableWrap}>
-                <table className={styles.recapTable}>
-                  <thead>
-                    <tr>
-                      <th>No.</th>
-                      <th>Lebar maks (px)</th>
-                      <th>Lebar rata-rata (px)</th>
-                      <th>Panjang (px)</th>
-                      <th>Luas (px)</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {cracksList.map((c) => (
-                      <tr key={c.id}>
-                        <td className="mono-num">#{c.id}</td>
-                        <td className="mono-num">{c.max_width_px}</td>
-                        <td className="mono-num">{c.avg_width_px}</td>
-                        <td className="mono-num">{c.length_px}</td>
-                        <td className="mono-num">{c.area_px}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </>
-          )}
 
           {/* Tabel distribusi probabilitas keluaran model ResNet-18 */}
           {scores.length > 0 && (
