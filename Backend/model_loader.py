@@ -164,3 +164,14 @@ def predict_image(model: nn.Module, image: Image.Image) -> dict[str, Any]:
         "confidence": round(probs_list[top_idx], 4),
         "probabilities": class_probabilities,
     }
+
+
+def predict_crack_probs(model: nn.Module, images: list[Image.Image]) -> list[float]:
+    """Hitung peluang kelas retak untuk beberapa gambar sekaligus (satu batch) - dipakai pemeriksaan per bagian."""
+    if not images:
+        return []
+    batch = torch.stack([PREPROCESS(img.convert("RGB")) for img in images]).to(DEVICE)
+    with torch.no_grad():
+        probs = torch.softmax(model(batch), dim=1)
+    crack_idx = CLASS_KEYS.index(CRACK_CLASS_KEY)
+    return [round(float(p), 4) for p in probs[:, crack_idx].cpu().tolist()]
