@@ -16,7 +16,7 @@ import torch.nn as nn
 from PIL import Image
 
 from model_loader import CRACK_CLASS_KEY, display_name, predict_crack_probs, predict_image
-from pcd_edges import analyze_crack_pixels, estimate_severity, save_crack_overlay
+from pcd_edges import MEASURE_DEEP_GAP_MAX, analyze_crack_pixels, estimate_severity, save_crack_overlay
 
 # Batas minimal keyakinan model; di bawah nilai ini sistem menambahkan peringatan verifikasi
 LOW_CONFIDENCE = 0.65
@@ -32,6 +32,10 @@ TILE_GRIDS = (
 )
 TILE_CRACK_MIN = 0.85           # peluang retak minimal pada satu potongan agar hasil dinaikkan ke Retak
 TILE_PCD_SUPPORT = 0.004        # potongan itu juga harus berisi garis retak PCD minimal 0,4% luasnya
+# Foto yang sangat kecil (misalnya 192x160) diperbesar dulu: pada ukuran aslinya garis retak hanya
+# 1-2 piksel sehingga tidak tertangkap PCD, dan potongannya terlalu kecil untuk diperiksa model.
+MIN_ANALYSIS_SIDE = 640
+TILE_MAX_VERIFY = 8             # jumlah potongan calon terkuat yang diperiksa ulang dengan PCD
 
 
 def tile_crack_check(model: nn.Module, image: Image.Image, mask) -> dict[str, Any]:
@@ -44,14 +48,31 @@ def tile_crack_check(model: nn.Module, image: Image.Image, mask) -> dict[str, An
     crops = [image.crop((int(b[0] * w), int(b[1] * h), int(b[2] * w), int(b[3] * h))) for b in boxes]
     probs = predict_crack_probs(model, crops)
 
-    hit = None
+    # Calon potongan: model yakin retak DAN mask PCD foto utuh berisi garis retak di area itu
+    candidates = []
     for box, prob in zip(boxes, probs):
         region = mask[int(box[1] * mh): int(box[3] * mh), int(box[0] * mw): int(box[2] * mw)]
         support = float(region.mean()) if region.size else 0.0
-        # Potongan dianggap retak hanya bila model yakin DAN PCD juga menemukan garis retak di sana
-        if prob >= TILE_CRACK_MIN and support >= TILE_PCD_SUPPORT and (hit is None or prob > hit["prob"]):
-            hit = {"prob": prob, "box": [round(v, 2) for v in box], "pcd_ratio": round(support, 4)}
-    return {"max_prob": max(probs) if probs else 0.0, "hit": hit}
+        if prob >= TILE_CRACK_MIN and support >= TILE_PCD_SUPPORT:
+            candidates.append((prob, box, support))
+
+    # Periksa ulang calon terkuat dengan PCD pada potongan itu sendiri. Retak asli bersifat lokal dan
+    # tidak berpola, sedangkan nat bata/keramik membuat banyak potongan tampak "retak" dan berpola
+    # berulang. Bila sebagian besar calon ternyata berpola, garisnya dianggap pola tembok.
+    verified = []
+    for prob, box, support in sorted(candidates, reverse=True)[:TILE_MAX_VERIFY]:
+        tile_pcd = analyze_crack_pixels(crops[boxes.index(box)])
+        verified.append((prob, box, support, tile_pcd["has_pattern"], tile_pcd["has_crack_features"]))
+
+    hit = None
+    patterned = sum(1 for v in verified if v[3])
+    if verified and patterned * 2 < len(verified):
+        for prob, box, support, has_pattern, has_features in verified:
+            if has_features and not has_pattern:
+                hit = {"prob": prob, "box": [round(v, 2) for v in box], "pcd_ratio": round(support, 4)}
+                break
+    return {"max_prob": max(probs) if probs else 0.0, "hit": hit, "patterned_tiles": patterned,
+            "verified_tiles": len(verified)}
 
 
 def analyze_image(
@@ -60,6 +81,13 @@ def analyze_image(
     overlay_path: Path,
 ) -> dict[str, Any]:
     """Menjalankan inferensi AI dan analisis PCD pada satu foto, lalu menyimpan gambar overlay-nya."""
+    # 0. Perbesar foto kecil agar garis retak tipis cukup tebal untuk dianalisis
+    longest = max(image.size)
+    if longest < MIN_ANALYSIS_SIDE:
+        scale = MIN_ANALYSIS_SIDE / longest
+        image = image.convert("RGB").resize(
+            (round(image.width * scale), round(image.height * scale)), Image.Resampling.LANCZOS
+        )
     # 1. Klasifikasi kondisi permukaan menggunakan model deep learning ResNet-18
     result = predict_image(model, image)
     # 2. Ekstraksi fitur garis retakan, filter pola tembok, dan segmentasi komponen retak dengan PCD
@@ -112,6 +140,12 @@ def analyze_image(
         )
         save_crack_overlay(pcd["mask"], overlay_path, None)
     elif result["is_crack"]:
+        # Model sudah memastikan retak: ukur ulang dengan batas celah hitam pekat agar retak yang
+        # mengikuti nat bata tidak ikut terbuang. Dipakai bila hasilnya menangkap lebih banyak retakan.
+        measured = analyze_crack_pixels(image, deep_gap_max=MEASURE_DEEP_GAP_MAX)
+        if measured["has_crack_features"] and measured["crack_ratio"] > crack_ratio:
+            pcd = measured
+            crack_ratio = float(measured["crack_ratio"])
         # AI mendeteksi retak: gunakan hasil PCD untuk menghitung jumlah segmen & tingkat keparahan
         if pcd["has_crack_features"]:
             cracks = pcd["cracks"]

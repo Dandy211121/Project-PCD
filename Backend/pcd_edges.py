@@ -36,7 +36,12 @@ MIN_CRACK_PIXELS = 45        # jumlah minimal piksel agar dianggap ada fitur ret
 MIN_CRACK_RATIO = 0.0005     # proporsi minimal luas retakan terhadap seluruh piksel foto
 MIN_COMPONENT_PIXELS = 30    # ukuran minimal satu komponen retakan agar bukan noise
 COMPONENT_LINK_RADIUS = 3    # radius dilasi ringan untuk menyambungkan celah putus tipis antar segmen
-MAX_CRACK_COMPONENTS = 15    # batas maksimum jumlah retakan terpisah yang dilaporkan
+MAX_CRACK_COMPONENTS = 15
+# Batas atas ambang celah hitam pekat, HANYA untuk mengukur retak yang sudah dipastikan model.
+# Pada dinding bata kontras bata-nat menaikkan ambang adaptif sangat tinggi sehingga celah retak
+# yang hitam pekat ikut terbuang. Tidak dipakai saat menentukan ada/tidaknya retak, karena pada
+# dinding bata bersih batas ini juga menangkap sebagian nat gelap.
+MEASURE_DEEP_GAP_MAX = 70.0    # batas maksimum jumlah retakan terpisah yang dilaporkan
 
 # Filter pola tembok (bata, keramik, garis cat, wallpaper, batu alam)
 PATTERN_PERIODICITY = 0.35   # skor periodisitas: pola tembok 0.48-0.75, retakan (termasuk retak lurus) <= 0.17
@@ -413,7 +418,7 @@ def _hysteresis_and_shape_filter(
     return keep
 
 
-def analyze_crack_pixels(image: Image.Image) -> dict[str, Any]:
+def analyze_crack_pixels(image: Image.Image, deep_gap_max: float | None = None) -> dict[str, Any]:
     """
     Deteksi piksel kandidat retakan dengan multi-scale dark-valley + supresi kaca
     overexposed + hysteresis & filter bentuk, buang pola tembok, lalu hitung metriknya.
@@ -448,6 +453,8 @@ def analyze_crack_pixels(image: Image.Image) -> dict[str, Any]:
     wide_bg = np.asarray(gray.filter(ImageFilter.GaussianBlur(radius=35)), dtype=np.float32)
     wall_med = float(np.median(smooth_arr))
     deep_gap_thresh = max(45.0, strong_thresh * 2.5)
+    if deep_gap_max is not None:
+        deep_gap_thresh = min(deep_gap_thresh, deep_gap_max)
     deep_crack_mask = ((wide_bg - smooth_arr) > deep_gap_thresh) & (smooth_arr < wall_med - 45.0)
     if win_mask.any():
         deep_crack_mask &= ~(win_mask & (smooth_arr > 110.0))
