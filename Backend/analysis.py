@@ -12,11 +12,12 @@ Pembagian peran:
 from pathlib import Path
 from typing import Any
 
+import numpy as np
 import torch.nn as nn
 from PIL import Image
 
 from model_loader import CRACK_CLASS_KEY, display_name, predict_crack_probs, predict_image
-from pcd_edges import MEASURE_DEEP_GAP_MAX, analyze_crack_pixels, estimate_severity, save_crack_overlay
+from pcd_edges import MEASURE_DEEP_GAP_MAX, _spread, analyze_crack_pixels, estimate_severity, save_crack_overlay
 
 # Batas minimal keyakinan model; di bawah nilai ini sistem menambahkan peringatan verifikasi
 LOW_CONFIDENCE = 0.65
@@ -36,6 +37,7 @@ TILE_PCD_SUPPORT = 0.004        # potongan itu juga harus berisi garis retak PCD
 # 1-2 piksel sehingga tidak tertangkap PCD, dan potongannya terlalu kecil untuk diperiksa model.
 MIN_ANALYSIS_SIDE = 640
 TILE_MAX_VERIFY = 8             # jumlah potongan calon terkuat yang diperiksa ulang dengan PCD
+NATIVE_AGREEMENT = 0.8          # minimal 80% garis ukuran asli harus menempel pada garis foto yang diperbesar
 
 
 def tile_crack_check(model: nn.Module, image: Image.Image, mask) -> dict[str, Any]:
@@ -75,6 +77,23 @@ def tile_crack_check(model: nn.Module, image: Image.Image, mask) -> dict[str, An
             "verified_tiles": len(verified)}
 
 
+def _mask_agreement(small_mask, big_mask) -> float:
+    """Bagian garis pada mask kecil yang juga ada (toleransi 4 px) pada mask foto yang diperbesar."""
+    if not small_mask.any():
+        return 0.0
+    resized = Image.fromarray(small_mask.astype(np.uint8) * 255).resize(big_mask.shape[::-1])
+    small_up = np.asarray(resized) > 127
+    return float((small_up & _spread(big_mask, 4)).sum() / max(small_up.sum(), 1))
+
+
+def _measure_crack(image: Image.Image, base: dict[str, Any]) -> dict[str, Any]:
+    """Ukur ulang dengan batas celah hitam pekat; dipakai bila menangkap lebih banyak retakan."""
+    measured = analyze_crack_pixels(image, deep_gap_max=MEASURE_DEEP_GAP_MAX)
+    if measured["has_crack_features"] and measured["crack_ratio"] > base["crack_ratio"]:
+        return measured
+    return base
+
+
 def analyze_image(
     model: nn.Module,
     image: Image.Image,
@@ -82,6 +101,7 @@ def analyze_image(
 ) -> dict[str, Any]:
     """Menjalankan inferensi AI dan analisis PCD pada satu foto, lalu menyimpan gambar overlay-nya."""
     # 0. Perbesar foto kecil agar garis retak tipis cukup tebal untuk dianalisis
+    original = image
     longest = max(image.size)
     if longest < MIN_ANALYSIS_SIDE:
         scale = MIN_ANALYSIS_SIDE / longest
@@ -142,10 +162,15 @@ def analyze_image(
     elif result["is_crack"]:
         # Model sudah memastikan retak: ukur ulang dengan batas celah hitam pekat agar retak yang
         # mengikuti nat bata tidak ikut terbuang. Dipakai bila hasilnya menangkap lebih banyak retakan.
-        measured = analyze_crack_pixels(image, deep_gap_max=MEASURE_DEEP_GAP_MAX)
-        if measured["has_crack_features"] and measured["crack_ratio"] > crack_ratio:
-            pcd = measured
-            crack_ratio = float(measured["crack_ratio"])
+        pcd = _measure_crack(image, pcd)
+        # Foto kecil yang tadi diperbesar: memperbesar membuat garis retak tampak lebih tebal sehingga
+        # luasnya terlalu besar. Bila garis yang ditemukan pada ukuran asli adalah retak yang sama
+        # (sebagian besar menempel pada garis hasil foto yang diperbesar), luas diukur di ukuran asli.
+        if original is not image:
+            native = _measure_crack(original, analyze_crack_pixels(original))
+            if native["has_crack_features"] and _mask_agreement(native["mask"], pcd["mask"]) >= NATIVE_AGREEMENT:
+                pcd = native
+        crack_ratio = float(pcd["crack_ratio"])
         # AI mendeteksi retak: gunakan hasil PCD untuk menghitung jumlah segmen & tingkat keparahan
         if pcd["has_crack_features"]:
             cracks = pcd["cracks"]
