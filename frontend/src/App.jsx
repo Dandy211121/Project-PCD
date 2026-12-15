@@ -1,5 +1,5 @@
 /**
- * Komponen root aplikasi StrukturScan.
+ * Komponen root aplikasi RESTO-VISION.
  * Mengelola:
  * - Navigasi berbasis URL hash (#/upload, #/hasil/:id, #/laporan/:id, #/ringkasan, #/riwayat)
  * - Pemantauan status koneksi server backend (/health) secara berkala
@@ -55,7 +55,7 @@ export default function App() {
 
   // Perbarui judul tab browser setiap kali halaman aktif berubah
   useEffect(() => {
-    document.title = `${PAGE_TITLES[activePage]} · StrukturScan`;
+    document.title = `${PAGE_TITLES[activePage]} · RESTO-VISION`;
   }, [activePage]);
 
   // Fungsi navigasi untuk berpindah halaman dengan memperbarui hash URL

@@ -98,7 +98,7 @@ export function RiwayatPage({ inspections = [], isLoading = false, onOpen, onGoU
           {rows.length > 0 && (
             <Button
               variant="secondary"
-              onClick={() => downloadInspectionsCsv(rows, `riwayat-strukturscan-${rows.length}.csv`)}
+              onClick={() => downloadInspectionsCsv(rows, `riwayat-resto-vision-${rows.length}.csv`)}
             >
               Unduh CSV ({rows.length})
             </Button>

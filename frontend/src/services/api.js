@@ -127,7 +127,7 @@ function csvCell(value) {
 }
 
 /** Unduh daftar inspeksi (sesuai filter aktif) sebagai file CSV ramah Excel (UTF-8 BOM). */
-export function downloadInspectionsCsv(rows, filename = 'riwayat-strukturscan.csv') {
+export function downloadInspectionsCsv(rows, filename = 'riwayat-resto-vision.csv') {
   const headers = [
     'ID',
     'Tanggal',

@@ -1,5 +1,5 @@
 /**
- * Titik masuk (entry point) aplikasi React StrukturScan.
+ * Titik masuk (entry point) aplikasi React RESTO-VISION.
  * Memuat stylesheet global (token warna, animasi, gaya dasar) lalu me-render komponen utama <App />.
  */
 import { StrictMode } from 'react';

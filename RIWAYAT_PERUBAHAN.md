@@ -57,11 +57,20 @@ Folder `.git` ikut disertakan di file zip, sehingga seluruh riwayat dan perubaha
 
 ---
 
+## Ganti Nama Menjadi RESTO-VISION (15 Desember)
+
+| Perubahan |
+|---|
+| Nama aplikasi di tampilan (judul tab, sidebar, laporan PDF, ekspor CSV) dan di backend diganti dari StrukturScan menjadi RESTO-VISION, sesuai judul laporan. |
+| Notebook training diganti nama menjadi `RESTO-VISION_Training_Colab.ipynb`, dengan folder Drive `MyDrive/restovision`. |
+| Pengujian diulang memakai foto tembok asli dari Wikimedia Commons. |
+---
+
 ## Pengujian Utama
 
 | Pengujian | Hasil |
 |---|---|
 | Akurasi model pada data uji | 95,25% (macro F1 95,36%) |
-| Uji folder 50 foto | Semua foto diproses dan laporan gabungan berperingkat benar |
-| Uji 85 foto (45 retak, 36 dinding bersih, 4 bukan dinding) | 24 foto retak terdeteksi, 0 dinding bersih salah terdeteksi |
+| Uji folder 50 foto asli | 33 foto diproses, 17 ditolak sebagai bukan dinding; laporan gabungan berperingkat benar |
+| Uji 74 foto asli (36 retak, 34 dinding tanpa retak, 4 bukan dinding) | 21 dari 24 foto retak yang diterima terdeteksi; 3 dari 16 dinding tanpa retak yang diperiksa salah terbaca retak |
 | Uji file tidak biasa (foto sangat besar atau kecil, PNG transparan, WEBP, BMP, file rusak) | Tidak ada yang membuat server berhenti; file bermasalah ditolak dengan pesan yang jelas |

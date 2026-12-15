@@ -328,7 +328,7 @@ export function LaporanPage({ inspections = [], inspection, batchId, onSelect, o
           <Card className={styles.sheet}>
             <header className={styles.header}>
               <div>
-                <div className={styles.kicker}>StrukturScan · Laporan gabungan proyek</div>
+                <div className={styles.kicker}>RESTO-VISION · Laporan gabungan proyek</div>
                 <h2 className={styles.title}>{projectTitle || 'Laporan Gabungan Inspeksi'}</h2>
               </div>
               <div className={`${styles.ref} mono-num`}>{reportDate}</div>

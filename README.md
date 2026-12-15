@@ -1,8 +1,6 @@
-# RESTO-VISION (StrukturScan)
+# RESTO-VISION
 
 Aplikasi web untuk mendeteksi retak pada foto dinding. Foto diperiksa oleh model **ResNet-18** untuk menentukan apakah dinding retak, lalu luas retaknya diukur dengan **Pengolahan Citra Digital (PCD)** untuk menentukan tingkat keparahan (ringan, sedang, berat, atau kritis).
-
-Di dalam kode dan tampilan aplikasi, nama yang dipakai adalah **StrukturScan**.
 
 ---
 
@@ -130,7 +128,7 @@ Foto terbaik adalah foto **dari dekat, tegak lurus ke dinding**, dengan retak ya
 
 | Teknologi | Kegunaan |
 |---|---|
-| Google Colab (GPU) | Tempat training model, lihat `StrukturScan_Training_Colab.ipynb` |
+| Google Colab (GPU) | Tempat training model, lihat `RESTO-VISION_Training_Colab.ipynb` |
 | ResNet-18 pralatih ImageNet | Model dasar yang dilatih ulang (transfer learning) dengan 4 kelas |
 | AdamW, cosine annealing, augmentasi data | Pengaturan training |
 
@@ -163,7 +161,7 @@ Project-PCD/
 ├── README.md                   Petunjuk ini
 ├── RIWAYAT_PERUBAHAN.md        Riwayat pengerjaan proyek per tahap
 ├── DOKUMENTASI.md              Dokumentasi lengkap dataset, alur, dan hasil training
-├── StrukturScan_Training_Colab.ipynb   Notebook training di Google Colab
+├── RESTO-VISION_Training_Colab.ipynb   Notebook training di Google Colab
 ├── training_history.csv        Riwayat training per epoch
 ├── Backend/
 │   ├── main.py                 Server FastAPI dan daftar endpoint

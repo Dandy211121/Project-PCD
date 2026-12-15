@@ -1,5 +1,5 @@
 /**
- * Konfigurasi bundler Vite untuk aplikasi frontend React StrukturScan.
+ * Konfigurasi bundler Vite untuk aplikasi frontend React RESTO-VISION.
  * Referensi: https://vite.dev/config/
  */
 import react from '@vitejs/plugin-react'

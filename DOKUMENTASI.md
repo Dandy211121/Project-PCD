@@ -1,10 +1,10 @@
-# StrukturScan — Sistem Deteksi & Analisis Retakan Struktur
+# RESTO-VISION — Sistem Deteksi & Analisis Retakan Struktur
 
-**StrukturScan** adalah aplikasi web untuk mendeteksi, mengklasifikasikan, dan memvisualisasikan retakan pada permukaan dinding dan beton menggunakan pendekatan **Hybrid Deep Learning (ResNet-18, 4 kelas) + Pengolahan Citra Digital (PCD) Native**.
+**RESTO-VISION** adalah aplikasi web untuk mendeteksi, mengklasifikasikan, dan memvisualisasikan retakan pada permukaan dinding dan beton menggunakan pendekatan **Hybrid Deep Learning (ResNet-18, 4 kelas) + Pengolahan Citra Digital (PCD) Native**.
 
 - **Frontend:** React 19 + Vite (`frontend/`)
 - **Backend:** FastAPI + PyTorch (ResNet-18) + NumPy/Pillow (PCD) + SQLite (`Backend/`)
-- **Training & Evaluasi:** Notebook Google Colab mandiri ([StrukturScan_Training_Colab.ipynb](StrukturScan_Training_Colab.ipynb))
+- **Training & Evaluasi:** Notebook Google Colab mandiri ([RESTO-VISION_Training_Colab.ipynb](RESTO-VISION_Training_Colab.ipynb))
 - **Acuan Rekomendasi Teknis:** ACI 224R, ACI 224.1R, dan SNI 2847:2019
 
 ---
@@ -24,7 +24,7 @@
 
 Model **ResNet-18** dilatih menggunakan **5 dataset** yang saling melengkapi untuk mengatasi masalah umum deteksi retakan di lapangan: tembok bermotif (bata, keramik, batu alam) yang sering salah dianggap retak, foto non-dinding yang dipaksa masuk kelas retak, serta retakan utuh pada foto lapangan.
 
-### Flowchart Penyusunan Dataset (`StrukturScan_Training_Colab.ipynb` — Cell 3A)
+### Flowchart Penyusunan Dataset (`RESTO-VISION_Training_Colab.ipynb` — Cell 3A)
 
 ```mermaid
 flowchart TD
@@ -221,7 +221,7 @@ Project PCD/
 │   │   └── utils/                     # severity.js & recommendations.js
 │   ├── package.json
 │   └── vite.config.js
-├── StrukturScan_Training_Colab.ipynb  # Notebook mandiri training & evaluasi Google Colab
+├── RESTO-VISION_Training_Colab.ipynb  # Notebook mandiri training & evaluasi Google Colab
 ├── Readme.MD                          # Dokumentasi lengkap proyek (file ini)
 └── UpdatePerubahan.MD                 # Catatan riwayat perubahan & perbaikan terbaru
 ```
@@ -254,8 +254,8 @@ Project PCD/
 
 ### B. Training Ulang di Google Colab
 
-1. Unggah folder dataset (`dataset/` atau `dataset_mentah/`) ke Google Drive di `MyDrive/strukturscan/`.
-2. Unggah dan buka **[StrukturScan_Training_Colab.ipynb](StrukturScan_Training_Colab.ipynb)** di [colab.research.google.com](https://colab.research.google.com).
+1. Unggah folder dataset (`dataset/` atau `dataset_mentah/`) ke Google Drive di `MyDrive/restovision/`.
+2. Unggah dan buka **[RESTO-VISION_Training_Colab.ipynb](RESTO-VISION_Training_Colab.ipynb)** di [colab.research.google.com](https://colab.research.google.com).
 3. Aktifkan GPU: **Runtime → Change runtime type → T4 GPU**.
 4. Jalankan seluruh cell berurutan untuk menyusun dataset, melatih model, menyimpan `training_history.csv`, `grafik_training_loss_acc.png`, `confusion_matrix_test.png`, dan mengunduh `resnet18_v2.pth`.
 5. Letakkan `resnet18_v2.pth` ke `Backend/weights/resnet18_v2.pth`, restart server backend, lalu jalankan `python reanalyze.py` di folder `Backend/` bila ingin memperbarui riwayat lama.

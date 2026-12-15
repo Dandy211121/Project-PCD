@@ -24,7 +24,7 @@ export function Topbar({ onOpenMobileMenu, menuOpen = false }) {
           <line x1="3" y1="18" x2="21" y2="18" />
         </svg>
       </button>
-      <span className={styles.title}>StrukturScan</span>
+      <span className={styles.title}>RESTO-VISION</span>
     </header>
   );
 }

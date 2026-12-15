@@ -1,5 +1,5 @@
 /**
- * Komponen Sidebar navigasi utama StrukturScan: menampilkan logo merek,
+ * Komponen Sidebar navigasi utama RESTO-VISION: menampilkan logo merek,
  * tombol ciutkan/perluas sidebar, daftar menu 5 halaman, dan indikator status server backend.
  */
 import React from 'react';
@@ -62,7 +62,7 @@ export function Sidebar({
               </svg>
             </div>
             <div className={styles.brandText}>
-              <span className={styles.brandName}>StrukturScan</span>
+              <span className={styles.brandName}>RESTO-VISION</span>
               <span className={styles.brandSub}>Inspeksi retakan</span>
             </div>
           </div>

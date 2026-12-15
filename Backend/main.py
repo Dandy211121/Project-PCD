@@ -1,4 +1,4 @@
-"""Server REST API FastAPI untuk aplikasi StrukturScan (deteksi retakan dinding/beton).
+"""Server REST API FastAPI untuk aplikasi RESTO-VISION (deteksi retakan dinding/beton).
 
 Menyediakan endpoint untuk:
 - Mengecek kesehatan server dan status model ResNet-18 (`/health`)
@@ -167,7 +167,7 @@ def export_inspections_csv():
     return Response(
         content=content.encode("utf-8"),
         media_type="text/csv; charset=utf-8",
-        headers={"Content-Disposition": 'attachment; filename="riwayat-strukturscan.csv"'},
+        headers={"Content-Disposition": 'attachment; filename="riwayat-resto-vision.csv"'},
     )
 
 
